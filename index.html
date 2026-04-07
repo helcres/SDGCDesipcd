@@ -562,9 +562,6 @@ table.dt tfoot td{padding:9px 11px;font-weight:600;font-size:11.5px;background:v
 <div id="toast"></div>
 <div class="sb-overlay" id="sbo" onclick="closeSidebar()"></div>
 
-<!-- DEBUG (arrastrable) -->
-
-  <div id="dbg-content"></div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
@@ -682,6 +679,8 @@ var MODULES_KEYS = ['sesiones','talleres','consultas','jornadas','visitas','acti
 
 function cargarTodosLosModulos(onComplete){
   LOADING_COUNT = 0;
+  // Limpiar DB local antes de cargar desde Supabase
+  MODULES_KEYS.forEach(function(k){ DB[k] = []; });
   setDbStatus(false, 'Cargando...');
   showLoadingOverlay(true);
 
@@ -720,8 +719,14 @@ function cargarTodosLosModulos(onComplete){
         setDbStatus(true, 'Conectada');
         showLoadingOverlay(false);
         updateBadges();
-        if(onComplete) onComplete();
-        dbgSupabase('Todos los modulos cargados');
+        if(onComplete){
+          onComplete();
+        } else {
+          // Si no hay callback (recarga con sesion activa), re-renderizar vista actual
+          if(currentView === 'dashboard') renderDashboard();
+          else if(currentView === 'stats') renderStats(currentStatsModule, statsDateFrom, statsDateTo);
+          else if(currentView === 'gestion') renderTable('');
+        }
       }
     });
   });
@@ -771,11 +776,7 @@ var DEBUG_LOG      = [];
 
 // ── DEBUG ─────────────────────────────────────────────────────────────────────
 function dbg(msg){
-  var ts = new Date().toLocaleTimeString('es-VE');
-  DEBUG_LOG.unshift('['+ts+'] '+msg);
-  if(DEBUG_LOG.length > 80) DEBUG_LOG.pop();
-  var el = document.getElementById('dbg-content');
-  if(el) el.innerHTML = DEBUG_LOG.map(function(l){ return '<div>'+esc(l)+'</div>'; }).join('');
+  // Internal log only - not shown in UI
 }
 
 // ── LOGIN ─────────────────────────────────────────────────────────────────────
@@ -1427,9 +1428,13 @@ window.addEventListener('load',function(){
   if(!window.LICENSES){
     window.LICENSES=['12345','67890','ADMIN1'];
     if(!window.USERS) window.USERS={};
-    dbg('Fallback licenses loaded');
-  } else {
-    dbg('LICENSES OK: '+window.LICENSES.length+' codes');
+  }
+  // Si hay sesion restaurada, actualizar nombre desde USERS (puede haber cambiado)
+  if(currentUser && window.USERS && window.USERS[currentUser]){
+    currentUserName = window.USERS[currentUser];
+    sessionStorage.setItem('desipcd_name', currentUserName);
+    var ub = document.getElementById('user-badge');
+    if(ub) ub.textContent = currentUserName;
   }
 
   // Theme
@@ -1473,9 +1478,13 @@ window.addEventListener('load',function(){
   // Draggable debug
   dbg('Init complete');
 
-  // Cargar datos desde Supabase y luego mostrar dashboard
+  // Cargar datos desde Supabase (siempre, con o sin sesion restaurada)
   cargarTodosLosModulos(function(){
-    switchView('dashboard');
+    if(currentUser){
+      // Sesion activa (nuevo login o F5 restaurado)
+      switchView('dashboard');
+    }
+    // Si no hay sesion, el login screen ya esta visible - solo esperamos
   });
 });
 
