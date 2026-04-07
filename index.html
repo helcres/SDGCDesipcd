@@ -693,11 +693,20 @@ function cargarTodosLosModulos(onComplete){
         DB[key] = [];
       } else {
         // Normalize data from Supabase (dates come as strings)
+        var NUM_FIELDS = ['personas','f','m','calificadas','sin_disc','medicamentos','pcd','cantidad','id'];
         DB[key] = (data || []).map(function(r){
           var clean = {};
           Object.keys(r).forEach(function(k){
-            if(r[k] === null) clean[k] = (k==='personas'||k==='f'||k==='m'||k==='calificadas'||k==='sin_disc'||k==='medicamentos'||k==='pcd'||k==='cantidad') ? 0 : '';
-            else clean[k] = r[k];
+            if(r[k] === null || r[k] === undefined){
+              clean[k] = NUM_FIELDS.indexOf(k) >= 0 ? 0 : '';
+            } else if(NUM_FIELDS.indexOf(k) >= 0){
+              clean[k] = Number(r[k]) || 0;
+            } else if(k === 'fecha' && r[k]){
+              // Supabase returns date as 'YYYY-MM-DD' string - keep as is
+              clean[k] = String(r[k]).slice(0,10);
+            } else {
+              clean[k] = r[k];
+            }
           });
           return clean;
         });
@@ -794,6 +803,10 @@ function tryLogin(){
   currentUserName = (window.USERS && window.USERS[code]) ? window.USERS[code] : code;
   dbg('Login OK: '+code+' -> '+currentUserName);
 
+  // Guardar sesion para sobrevivir F5
+  sessionStorage.setItem('desipcd_user', code);
+  sessionStorage.setItem('desipcd_name', currentUserName);
+
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('app-screen').style.display   = 'flex';
   document.getElementById('user-badge').textContent      = currentUserName;
@@ -823,6 +836,8 @@ function logout(){
   dbg('Logout: '+currentUser);
   if(currentUser) delete activeSessions[currentUser];
   currentUser = null; currentUserName = '';
+  sessionStorage.removeItem('desipcd_user');
+  sessionStorage.removeItem('desipcd_name');
   document.getElementById('login-code').value   = '';
   document.getElementById('app-screen').style.display   = 'none';
   document.getElementById('login-screen').style.display = 'flex';
@@ -1391,6 +1406,22 @@ function showToast(msg,type){
 window.addEventListener('load',function(){
   dbg('=== APP LOADED ===');
   initSupabase();
+
+  // Restaurar sesion activa si existe (sobrevive F5)
+  var savedUser = sessionStorage.getItem('desipcd_user');
+  var savedName = sessionStorage.getItem('desipcd_name');
+  if(savedUser){
+    currentUser = savedUser;
+    // Prefer name from USERS file if available, else use saved name
+    currentUserName = (window.USERS && window.USERS[savedUser]) ? window.USERS[savedUser] : (savedName || savedUser);
+    // Update sessionStorage with latest name in case USERS file changed
+    sessionStorage.setItem('desipcd_name', currentUserName);
+    activeSessions[savedUser] = true;
+    dbg('Sesion restaurada: ' + savedUser + ' -> ' + currentUserName);
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app-screen').style.display   = 'flex';
+    document.getElementById('user-badge').textContent = currentUserName;
+  }
 
   // Licenses
   if(!window.LICENSES){
