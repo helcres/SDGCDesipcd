@@ -1,8 +1,14 @@
-// ═══════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════════════
 // ARCHIVO DE LICENCIAS — sistema_licencias.js
-// Modifica este archivo para gestionar los accesos al sistema.
-// Copia ambos archivos (HTML + JS) en la misma carpeta.
-// ═══════════════════════════════════════════════════════════════
+//
+// CÓMO EDITAR:
+//   - Cambia el texto a la DERECHA de los dos puntos para cambiar el nombre
+//   - Cambia el texto a la IZQUIERDA (entre comillas) para cambiar la clave
+//   - Agrega líneas nuevas con coma al final (excepto la última)
+//   - Guarda y sube a GitHub — Vercel aplica el cambio en ~1 minuto
+//
+// FORMATO:  'CODIGO': 'Nombre Completo',
+// ═══════════════════════════════════════════════════════════════════════
 
 window.USERS = {
   '12345': 'Manuel Aumaitre',
@@ -10,5 +16,5 @@ window.USERS = {
   '11111': 'Anais Vasquéz',
 };
 
-// Las licencias validas se extraen automaticamente de USERS
+// Las licencias validas se generan automaticamente desde USERS
 window.LICENSES = Object.keys(window.USERS);
