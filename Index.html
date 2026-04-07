@@ -1,0 +1,703 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--font-sans);font-size:13px;color:var(--color-text-primary);}
+
+.app{border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);overflow:hidden;}
+
+.app-header{background:#0C447C;padding:13px 18px;display:flex;align-items:center;justify-content:space-between;}
+.app-header-left{display:flex;align-items:center;gap:10px;}
+.hlogo{width:36px;height:36px;background:white;border-radius:50%;display:flex;align-items:center;justify-content:center;}
+.hlogo svg{width:20px;height:20px;}
+.htitle{color:white;}
+.htitle h1{font-size:13px;font-weight:500;}
+.htitle p{font-size:10px;opacity:.7;margin-top:1px;}
+.hdate{font-size:10px;color:rgba(255,255,255,.65);text-align:right;}
+
+.main-nav{display:flex;background:var(--color-background-secondary);border-bottom:0.5px solid var(--color-border-tertiary);}
+.mnav-btn{flex:1;padding:10px 6px;font-size:12px;cursor:pointer;border:none;background:transparent;color:var(--color-text-secondary);border-bottom:2px solid transparent;display:flex;align-items:center;justify-content:center;gap:5px;}
+.mnav-btn:hover{color:var(--color-text-primary);background:var(--color-background-primary);}
+.mnav-btn.active{color:#185FA5;border-bottom-color:#185FA5;background:var(--color-background-primary);font-weight:500;}
+.mnav-icon{width:14px;height:14px;}
+
+.view{display:none;padding:16px;}
+.view.active{display:block;}
+
+/* KPIs */
+.kpi-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:16px;}
+.kpi{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:12px 14px;border-left:4px solid transparent;}
+.kpi-lbl{font-size:10px;color:var(--color-text-secondary);margin-bottom:4px;}
+.kpi-val{font-size:22px;font-weight:500;line-height:1;}
+.kpi-sub{font-size:10px;color:var(--color-text-secondary);margin-top:3px;}
+
+.charts-2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px;margin-bottom:12px;}
+.charts-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px;}
+.ccard{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:14px;}
+.ctitle{font-size:12px;font-weight:500;margin-bottom:2px;}
+.csub{font-size:10px;color:var(--color-text-secondary);margin-bottom:10px;}
+
+/* Gestión */
+.module-tabs{display:flex;overflow-x:auto;gap:0;background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:3px;margin-bottom:14px;scrollbar-width:none;}
+.module-tabs::-webkit-scrollbar{display:none;}
+.mtab{flex:0 0 auto;padding:6px 12px;font-size:11px;cursor:pointer;border:none;background:transparent;color:var(--color-text-secondary);border-radius:6px;white-space:nowrap;}
+.mtab.active{background:var(--color-background-primary);color:#185FA5;font-weight:500;border:0.5px solid var(--color-border-tertiary);}
+
+.toolbar{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap;}
+.btn-add{background:#0C447C;color:white;border:none;padding:7px 14px;border-radius:var(--border-radius-md);font-size:12px;cursor:pointer;font-weight:500;}
+.btn-add:hover{background:#185FA5;}
+.btn-pdf{background:transparent;color:#185FA5;border:0.5px solid #185FA5;padding:7px 12px;border-radius:var(--border-radius-md);font-size:12px;cursor:pointer;}
+.btn-pdf:hover{background:#E6F1FB;}
+.search-inp{border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:7px 10px;font-size:12px;background:var(--color-background-primary);color:var(--color-text-primary);flex:1;min-width:140px;}
+.rec-count{font-size:11px;color:var(--color-text-secondary);margin-left:auto;}
+
+.tbl-wrap{overflow-x:auto;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-tertiary);}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+thead th{background:#0C447C;color:white;padding:8px 10px;text-align:left;font-size:11px;font-weight:500;white-space:nowrap;}
+tbody tr{border-bottom:0.5px solid var(--color-border-tertiary);}
+tbody tr:hover{background:var(--color-background-secondary);}
+tbody td{padding:7px 10px;vertical-align:middle;}
+tfoot td{background:#E6F1FB;color:#0C447C;padding:8px 10px;font-weight:500;font-size:12px;}
+
+.act-btns{display:flex;gap:4px;}
+.btn-e{background:#E6F1FB;color:#185FA5;border:none;padding:4px 9px;border-radius:4px;font-size:11px;cursor:pointer;}
+.btn-d{background:#FCEBEB;color:#A32D2D;border:none;padding:4px 9px;border-radius:4px;font-size:11px;cursor:pointer;}
+.btn-e:hover{background:#B5D4F4;}
+.btn-d:hover{background:#F7C1C1;}
+
+/* Modal */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999;align-items:flex-start;justify-content:center;padding-top:40px;}
+.modal-bg.open{display:flex;}
+.modal{background:var(--color-background-primary);border-radius:var(--border-radius-lg);padding:20px;width:95%;max-width:540px;max-height:80vh;overflow-y:auto;}
+.modal-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.modal-hdr h2{font-size:14px;font-weight:500;color:#185FA5;}
+.modal-close{background:none;border:none;font-size:18px;cursor:pointer;color:var(--color-text-secondary);line-height:1;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.fg{display:flex;flex-direction:column;gap:3px;}
+.fg.full{grid-column:1/-1;}
+.fg label{font-size:10px;color:var(--color-text-secondary);}
+.fg input,.fg select{border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:7px 10px;font-size:12px;background:var(--color-background-primary);color:var(--color-text-primary);}
+.modal-ftr{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;padding-top:12px;border-top:0.5px solid var(--color-border-tertiary);}
+.btn-cancel{background:transparent;border:0.5px solid var(--color-border-secondary);padding:7px 14px;border-radius:var(--border-radius-md);cursor:pointer;font-size:12px;color:var(--color-text-secondary);}
+.btn-save{background:#0C447C;color:white;border:none;padding:7px 16px;border-radius:var(--border-radius-md);cursor:pointer;font-size:12px;font-weight:500;}
+
+/* Progress bars */
+.prog-row{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;}
+.prog-lbl{display:flex;justify-content:space-between;font-size:11px;}
+.prog-bg{height:8px;background:var(--color-background-secondary);border-radius:4px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:4px;}
+
+/* Sexo bar */
+.sexo-bar-wrap{display:flex;height:18px;border-radius:4px;overflow:hidden;margin:8px 0;}
+
+.footer{background:var(--color-background-secondary);border-top:0.5px solid var(--color-border-tertiary);padding:8px 18px;display:flex;justify-content:space-between;}
+.footer span{font-size:10px;color:var(--color-text-secondary);}
+
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;}
+.li{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--color-text-secondary);}
+.ld{width:9px;height:9px;border-radius:2px;}
+</style>
+
+<div class="app">
+
+<div class="app-header">
+  <div class="app-header-left">
+    <div class="hlogo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#0C447C" stroke-width="2">
+        <path d="M12 2C8 2 5 5 5 9c0 5 7 13 7 13s7-8 7-13c0-4-3-7-7-7z"/>
+        <circle cx="12" cy="9" r="3" fill="#0C447C" stroke="none"/>
+      </svg>
+    </div>
+    <div class="htitle">
+      <h1>Sistema de Gestión y Control — Salud Integral PcD</h1>
+      <p>Dirección Estadal · Formulario Estadístico Anual 2026</p>
+    </div>
+  </div>
+  <div class="hdate" id="hdate"></div>
+</div>
+
+<div class="main-nav">
+  <button class="mnav-btn active" onclick="switchView('dashboard')">
+    <svg class="mnav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+    Dashboard
+  </button>
+  <button class="mnav-btn" onclick="switchView('gestion')">
+    <svg class="mnav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+    Gestión de Datos
+  </button>
+</div>
+
+<!-- DASHBOARD -->
+<div id="view-dashboard" class="view active">
+  <div class="kpi-grid" id="kpi-grid"></div>
+  <div class="charts-2">
+    <div class="ccard">
+      <div class="ctitle">Personas atendidas por programa</div>
+      <div class="csub">Comparativo total · femenino · masculino</div>
+      <div class="legend">
+        <span class="li"><span class="ld" style="background:#0C447C"></span>Total</span>
+        <span class="li"><span class="ld" style="background:#85B7EB"></span>Femenino</span>
+        <span class="li"><span class="ld" style="background:#1D9E75"></span>Masculino</span>
+      </div>
+      <div style="position:relative;width:100%;height:220px;"><canvas id="ch-prog"></canvas></div>
+    </div>
+    <div class="ccard">
+      <div class="ctitle">Distribución por sexo — general</div>
+      <div class="csub">Total de personas atendidas 2026</div>
+      <div style="display:flex;gap:16px;margin:8px 0 4px;">
+        <div><div style="font-size:28px;font-weight:500;color:#185FA5;" id="tot-f">0</div><div style="font-size:10px;color:var(--color-text-secondary)">Femenino</div></div>
+        <div><div style="font-size:28px;font-weight:500;color:#1D9E75;" id="tot-m">0</div><div style="font-size:10px;color:var(--color-text-secondary)">Masculino</div></div>
+      </div>
+      <div class="sexo-bar-wrap" id="sexo-bar"></div>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--color-text-secondary);margin-bottom:10px;" id="sexo-pct"></div>
+      <div style="position:relative;width:100%;height:140px;"><canvas id="ch-sexo"></canvas></div>
+    </div>
+  </div>
+  <div class="charts-2">
+    <div class="ccard">
+      <div class="ctitle">Evolución mensual — sesiones educativas</div>
+      <div class="csub">Personas atendidas vs sesiones realizadas por mes</div>
+      <div class="legend">
+        <span class="li"><span class="ld" style="background:#B5D4F4"></span>Personas</span>
+        <span class="li"><span class="ld" style="background:#D85A30"></span>Sesiones</span>
+      </div>
+      <div style="position:relative;width:100%;height:200px;"><canvas id="ch-mes"></canvas></div>
+    </div>
+    <div class="ccard">
+      <div class="ctitle">Atención por parroquia</div>
+      <div class="csub">Sesiones educativas 2026</div>
+      <div style="position:relative;width:100%;height:230px;"><canvas id="ch-parr"></canvas></div>
+    </div>
+  </div>
+  <div class="charts-3">
+    <div class="ccard">
+      <div class="ctitle">Indicadores de cobertura</div>
+      <div class="csub">Avance estimado por programa</div>
+      <div id="prog-bars"></div>
+    </div>
+    <div class="ccard">
+      <div class="ctitle">Top lugares — mayor afluencia</div>
+      <div class="csub">Sesiones educativas 2026</div>
+      <table style="width:100%;border-collapse:collapse;font-size:11px;" id="top-tbl"></table>
+    </div>
+    <div class="ccard">
+      <div class="ctitle">Participación por programa</div>
+      <div class="csub">Distribución consolidada</div>
+      <div style="position:relative;width:100%;height:220px;"><canvas id="ch-cons"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- GESTIÓN -->
+<div id="view-gestion" class="view">
+  <div class="module-tabs" id="module-tabs"></div>
+  <div class="toolbar">
+    <button class="btn-add" id="btn-add-rec">+ Nuevo registro</button>
+    <input class="search-inp" id="search-inp" placeholder="Buscar en la tabla...">
+    <button class="btn-pdf" id="btn-pdf">⬇ Exportar PDF</button>
+    <span class="rec-count" id="rec-count"></span>
+  </div>
+  <div class="tbl-wrap" id="tbl-wrap"></div>
+</div>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h2 id="modal-title">Nuevo registro</h2>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modal-body"></div>
+    <div class="modal-ftr">
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-save" onclick="saveRecord()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  <span>Dirección Estadal de Salud Integral para Personas con Discapacidad · 2026</span>
+  <span id="footer-ts"></span>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+<script>
+const now = new Date();
+document.getElementById('hdate').innerHTML = now.toLocaleDateString('es-VE',{weekday:'short',year:'numeric',month:'short',day:'numeric'})+'<br>Formulario 2026';
+document.getElementById('footer-ts').textContent = 'Actualizado: '+now.toLocaleString('es-VE');
+
+// ── BASE DE DATOS ──────────────────────────────────────────────────────────
+const DB = {
+  sesiones: [
+    {id:1,personas:361,f:192,m:169,comunidad:'DELFIN MENDOZA',lugar:'ESC CEFERINO ROJAS DIAZ',parroquia:'MONSEÑOR ARGIMIRO GARCIA DE ESPINOZA',fecha:'2026-01-12'},
+    {id:2,personas:16,f:14,m:2,comunidad:'',lugar:'LAS LOMAS (SESION EDUCATIVA EN JORNADA)',parroquia:'SAN RAFAEL',fecha:'2026-01-16'},
+    {id:3,personas:51,f:26,m:25,comunidad:'',lugar:'ESCUELA TARCISIA DE ROMERO',parroquia:'MONSEÑOR ARGIMIRO GARCIA DE ESPINOZA',fecha:'2026-01-19'},
+    {id:4,personas:33,f:16,m:17,comunidad:'',lugar:'LICEO BOLIVARIANO DIONISIO LOPEZ ORIHUELA',parroquia:'MONSEÑOR ARGIMIRO GARCIA DE ESPINOZA',fecha:'2026-01-26'},
+    {id:5,personas:30,f:9,m:21,comunidad:'',lugar:'UNIVERSIDAD TERRITORIAL DELTAICA FRANCISCO TAMAYO',parroquia:'LEONARDO RUIZ PINEDA',fecha:'2026-01-26'},
+    {id:6,personas:54,f:26,m:28,comunidad:'',lugar:'CEIN DR JOSE MARIA VARGAS',parroquia:'GRAN MARISCAL ANTONIO JOSE DE SUCRE',fecha:'2026-01-27'},
+    {id:7,personas:26,f:12,m:14,comunidad:'',lugar:'LICEO ANIBAL ROJAS PEREZ',parroquia:'SAN JOSE',fecha:'2026-01-28'},
+    {id:8,personas:70,f:38,m:32,comunidad:'',lugar:'ESCUELA BASICA ALEJANDRO PETION',parroquia:'SAN JOSE',fecha:'2026-01-29'},
+    {id:9,personas:72,f:36,m:36,comunidad:'',lugar:'ESCUELA CARABOBO',parroquia:'SAN JOSE',fecha:'2026-02-02'},
+    {id:10,personas:218,f:110,m:108,comunidad:'',lugar:'ESCUELA TERESA DE LA PARRA',parroquia:'MARISCAL ANTONIO JOSE DE SUCRE',fecha:'2026-02-03'},
+    {id:11,personas:51,f:28,m:23,comunidad:'',lugar:'ESCUELA BASICA CELESTINO PERAZA',parroquia:'LEONARDO RUIZ PINEDA',fecha:'2026-02-09'},
+    {id:12,personas:44,f:16,m:28,comunidad:'',lugar:'CEIN CELESTINA GIBORI DE LEON',parroquia:'MARISCAL ANTONIO JOSE DE SUCRE',fecha:'2026-02-10'},
+    {id:13,personas:108,f:52,m:56,comunidad:'',lugar:'LICEO HUGO RAFAEL CHAVEZ FRIAS',parroquia:'MONSEÑOR ARGIMIRO GARCIA DE ESPINOZA',fecha:'2026-02-23'},
+    {id:14,personas:19,f:9,m:10,comunidad:'',lugar:'CIEN FRANCISCO TAMAYO',parroquia:'LEONARDO RUIZ PINEDA',fecha:'2026-02-24'},
+    {id:15,personas:74,f:34,m:40,comunidad:'',lugar:'LICEO NESTOR LUIS PEREZ',parroquia:'LEONARDO RUIZ PINEDA',fecha:'2026-03-02'},
+    {id:16,personas:103,f:54,m:49,comunidad:'',lugar:'UNIDAD EDUCATIVA BOLIVARIANA YAKARIYENE',parroquia:'ANTONIO JOSE DE SUCRE',fecha:'2026-03-03'},
+    {id:17,personas:70,f:34,m:36,comunidad:'',lugar:'ESCUELA TARCISIA DE ROMERO',parroquia:'MONSEÑOR ARGIMIRO GARCIA DE ESPINOZA',fecha:'2026-03-09'},
+    {id:18,personas:44,f:14,m:30,comunidad:'',lugar:'UNIVERSIDAD TERRITORIAL DELTAICA FRANCISCO TAMAYO',parroquia:'LEONARDO RUIZ PINEDA',fecha:'2026-03-09'},
+    {id:19,personas:279,f:146,m:133,comunidad:'',lugar:'ESCUELA FRANCISCO ANICETO LUGO',parroquia:'JUAN MILLAN',fecha:'2026-03-10'},
+    {id:20,personas:81,f:59,m:22,comunidad:'',lugar:'COMPLEJO EDUCATIVO LUTECIA HERNANDEZ',parroquia:'LEONARDO RUIZ PINEDA',fecha:'2026-03-12'},
+    {id:21,personas:91,f:36,m:55,comunidad:'',lugar:'CEIN TERESA CARRENO',parroquia:'JUAN MILLAN',fecha:'2026-02-17'},
+    {id:22,personas:91,f:58,m:33,comunidad:'',lugar:'COMPLEJO EDUCATIVO HUGO RAFAEL CHAVEZ FRIAS',parroquia:'MONSEÑOR ARGIMIRO GARCIA DE ESPINOZA',fecha:'2026-03-23'},
+    {id:23,personas:52,f:17,m:35,comunidad:'',lugar:'UNIVERSIDAD TERRITORIAL DELTAICA FRANCISCO TAMAYO',parroquia:'LEONARDO RUIZ PINEDA',fecha:'2026-03-24'},
+    {id:24,personas:45,f:23,m:22,comunidad:'',lugar:'LICEO ANIBAL ROJAS PEREZ',parroquia:'LEONARDO RUIZ PINEDA',fecha:'2026-04-06'},
+  ],
+  talleres: [
+    {id:1,personas:65,pcd:0,f:50,m:15,comunidad:'',tema:'DIA MUNDIAL CONTRA LA DEPRESION',direccion:'AUDITORIO MATERNO INFANTIL DR. OSWALDO ISMAEL BRITO',parroquia:'MONSEÑOR ARGIMIRO GARCIA DE ESPINOZA',fecha:'2026-01-13'},
+    {id:2,personas:65,pcd:0,f:50,m:15,comunidad:'',tema:'DIA NACIONAL DEL TERAPEUTA OCUPACIONAL',direccion:'AUDITORIO MATERNO INFANTIL DR. OSWALDO ISMAEL BRITO',parroquia:'MONSEÑOR ARGIMIRO GARCIA DE ESPINOZA',fecha:'2026-01-14'},
+    {id:3,personas:37,pcd:0,f:30,m:7,comunidad:'',tema:'AUTOCUIDADO FAMILIAR',direccion:'AUDITORIO MATERNO INFANTIL DR. OSWALDO ISMAEL BRITO',parroquia:'MONSEÑOR ARGIMIRO GARCIA DE ESPINOZA',fecha:'2026-01-21'},
+    {id:4,personas:34,pcd:0,f:11,m:23,comunidad:'',tema:'SENSIBILIZACION HACIA UNA NUEVA CULTURA DE LA DISCAPACIDAD',direccion:'LICEO BOLIVARIANO ANIBAL ROJAS PEREZ',parroquia:'LEONARDO RUIZ PINEDA',fecha:'2026-01-22'},
+    {id:5,personas:20,pcd:0,f:14,m:6,comunidad:'',tema:'CLASIFICACION Y CALIFICACION A PROFESIONALES ARTICULO 8',direccion:'DIRECCION REGIONAL DE SALUD',parroquia:'LEONARDO RUIZ PINEDA',fecha:'2026-02-04'},
+    {id:6,personas:25,pcd:0,f:19,m:6,comunidad:'',tema:'SINDROME ANGELMAN',direccion:'DIRECCION REGIONAL DE SALUD',parroquia:'LEONARDO RUIZ PINEDA',fecha:'2026-02-09'},
+    {id:7,personas:35,pcd:0,f:24,m:11,comunidad:'',tema:'SINDROME ANGELMAN II',direccion:'SALON FISIOTERAPIA',parroquia:'LEONARDO RUIZ PINEDA',fecha:'2026-02-10'},
+    {id:8,personas:34,pcd:0,f:31,m:3,comunidad:'',tema:'NEURODIVERGENCIA Y DISCAPACIDAD',direccion:'AUDITORIO MATERNO INFANTIL DR. OSWALDO ISMAEL BRITO',parroquia:'MONSEÑOR ARGIMIRO GARCIA DE ESPINOZA',fecha:'2026-02-25'},
+  ],
+  consultas: [
+    {id:1,personas:0,calificadas:0,sin_disc:0,f:0,m:0,comunidad:'',direccion:'DR. DELFIN MENDOZA',parroquia:'MONSEÑOR ARGIMIRO GARCIA DE ESPINOZA',fecha:'2026-01-27'},
+    {id:2,personas:1,calificadas:1,sin_disc:0,f:0,m:1,comunidad:'',direccion:'OFICINAS DE CONAPDIS',parroquia:'MONSEÑOR ARGIMIRO GARCIA DE ESPINOZA',fecha:'2026-01-27'},
+    {id:3,personas:1,calificadas:1,sin_disc:0,f:1,m:0,comunidad:'',direccion:'OFICINAS DE CONAPDIS',parroquia:'MONSEÑOR ARGIMIRO GARCIA DE ESPINOZA',fecha:'2026-02-04'},
+    {id:4,personas:1,calificadas:0,sin_disc:0,f:1,m:0,comunidad:'',direccion:'DELFIN MENDOZA',parroquia:'MONSEÑOR ARGIMIRO GARCIA DE ESPINOZA',fecha:'2026-02-10'},
+    {id:5,personas:2,calificadas:2,sin_disc:0,f:1,m:1,comunidad:'',direccion:'OFICINAS DE CONAPDIS',parroquia:'MONSEÑOR ARGIMIRO GARCIA DE ESPINOZA',fecha:'2026-02-11'},
+    {id:6,personas:1,calificadas:1,sin_disc:0,f:0,m:1,comunidad:'',direccion:'OFICINAS DE CONAPDIS',parroquia:'MONSEÑOR ARGIMIRO GARCIA DE ESPINOZA',fecha:'2026-02-25'},
+    {id:7,personas:2,calificadas:2,sin_disc:0,f:1,m:1,comunidad:'',direccion:'OFICINAS DE CONAPDIS',parroquia:'MONSEÑOR ARGIMIRO GARCIA DE ESPINOZA',fecha:'2026-03-04'},
+    {id:8,personas:3,calificadas:2,sin_disc:0,f:1,m:2,comunidad:'',direccion:'OFICINAS DE CONAPDIS',parroquia:'MONSEÑOR ARGIMIRO GARCIA DE ESPINOZA',fecha:'2026-03-25'},
+  ],
+  jornadas: [
+    {id:1,personas:60,calificadas:1,sin_disc:41,medicamentos:180,f:48,m:12,comunidad:'',direccion:'BASE DE MISIONES FRANZ ARNOLD SUAREZ',parroquia:'LEONARDO RUIZ PINEDA',fecha:'2026-01-15'},
+    {id:2,personas:61,calificadas:0,sin_disc:0,medicamentos:183,f:59,m:31,comunidad:'',direccion:'LAS LOMAS',parroquia:'SAN RAFAEL',fecha:'2026-01-16'},
+    {id:3,personas:40,calificadas:0,sin_disc:0,medicamentos:120,f:28,m:12,comunidad:'',direccion:'LOS CANITOS DE GUASINA',parroquia:'LEONARDO RUIZ PINEDA',fecha:'2026-01-23'},
+    {id:4,personas:29,calificadas:0,sin_disc:0,medicamentos:177,f:45,m:14,comunidad:'',direccion:'DELFIN MENDOZA',parroquia:'MONSEÑOR ARGIMIRO GARCIA DE ESPINOZA',fecha:'2026-01-29'},
+    {id:5,personas:24,calificadas:0,sin_disc:0,medicamentos:72,f:18,m:6,comunidad:'',direccion:'JANOKOSEBE',parroquia:'MARISCAL ANTONIO JOSE DE SUCRE',fecha:'2026-02-06'},
+    {id:6,personas:150,calificadas:0,sin_disc:0,medicamentos:450,f:90,m:60,comunidad:'CENTRO DE ATENCION INTEGRAL DR. RAUL MEZA',direccion:'PALOMA',parroquia:'MARISCAL ANTONIO JOSE DE SUCRE',fecha:'2026-02-07'},
+    {id:7,personas:144,calificadas:0,sin_disc:0,medicamentos:576,f:93,m:51,comunidad:'',direccion:'WAJASANUKA',parroquia:'JUAN MILLAN',fecha:'2026-02-10'},
+    {id:8,personas:58,calificadas:0,sin_disc:21,medicamentos:58,f:33,m:25,comunidad:'DELFIN MENDOZA',direccion:'SALA DE AUTOGOBIERNO CORAZON DE MI PATRIA',parroquia:'MONSEÑOR ARGIMIRO GARCIA DE ESPINOZA',fecha:'2026-02-23'},
+    {id:9,personas:180,calificadas:0,sin_disc:0,medicamentos:540,f:100,m:80,comunidad:'',direccion:'ESCUELA TECNICA AGROPECUARIA DE TUCUPITA',parroquia:'SAN RAFAEL',fecha:'2026-02-26'},
+    {id:10,personas:60,calificadas:2,sin_disc:42,medicamentos:180,f:40,m:20,comunidad:'HACIENDA DEL MEDIO',direccion:'SALA AUTOGOBIERNO POPULAR COMUNAL',parroquia:'JOSE VIDAL MARCANO',fecha:'2026-03-11'},
+    {id:11,personas:96,calificadas:1,sin_disc:87,medicamentos:96,f:56,m:40,comunidad:'',direccion:'GUASINA',parroquia:'JOSE VIDAL MARCANO',fecha:'2026-03-20'},
+  ],
+  visitas: [
+    {id:1,personas:2,calificadas:0,sin_disc:0,f:2,m:0,comunidad:'LAS LOMAS',lugar:'JORNADA',parroquia:'SAN RAFAEL',fecha:'2026-01-16'},
+    {id:2,personas:12,calificadas:0,sin_disc:0,f:8,m:4,comunidad:'LOS CANITOS DE GUASINA',lugar:'JORNADA',parroquia:'LEONARDO RUIZ PINEDA',fecha:'2026-01-23'},
+    {id:3,personas:3,calificadas:0,sin_disc:0,f:2,m:1,comunidad:'JANOKOSEBE',lugar:'JORNADA',parroquia:'MARISCAL ANTONIO JOSE DE SUCRE',fecha:'2026-02-06'},
+    {id:4,personas:3,calificadas:0,sin_disc:0,f:2,m:1,comunidad:'PALOMA',lugar:'JORNADA',parroquia:'MARISCAL ANTONIO JOSE DE SUCRE',fecha:'2026-02-07'},
+    {id:5,personas:10,calificadas:0,sin_disc:0,f:6,m:4,comunidad:'DELFIN MENDOZA',lugar:'JORNADA',parroquia:'MONSEÑOR ARGIMIRO GARCIA DE ESPINOZA',fecha:'2026-02-23'},
+    {id:6,personas:4,calificadas:0,sin_disc:0,f:1,m:3,comunidad:'HACIENDA DEL MEDIO',lugar:'JORNADA',parroquia:'JOSE VIDAL MARCANO',fecha:'2026-03-11'},
+    {id:7,personas:9,calificadas:0,sin_disc:0,f:5,m:4,comunidad:'GUASINA',lugar:'JORNADA',parroquia:'JOSE VIDAL MARCANO',fecha:'2026-03-20'},
+  ],
+  actividades:[
+    {id:1,personas:37,pcd:0,calificadas:0,sin_disc:0,f:30,m:7,comunidad:'',lugar:'AUDITORIO MATERNO INFANTIL - ENTREGA DE VOLANTES INFORMATIVOS',parroquia:'MONSEÑOR ARGIMIRO GARCIA DE ESPINOZA',fecha:'2026-01-21'},
+  ],
+  jornadas_cal:[],
+  adultos:[],
+  amor:[],
+};
+
+const MODULES = [
+  {key:'sesiones', label:'Sesiones Educativas',
+   cols:['N°','Personas','F','M','Comunidad','Lugar','Parroquia','Fecha'],
+   fields:[
+     {k:'personas',l:'Personas atendidas',t:'number'},
+     {k:'f',l:'Femenino',t:'number'},{k:'m',l:'Masculino',t:'number'},
+     {k:'comunidad',l:'Comunidad',t:'text',full:true},
+     {k:'lugar',l:'Lugar',t:'text',full:true},
+     {k:'parroquia',l:'Parroquia',t:'text',full:true},
+     {k:'fecha',l:'Fecha',t:'date'},
+   ],
+   row:(r,i)=>[i+1,r.personas||0,r.f||0,r.m||0,r.comunidad||'-',r.lugar,r.parroquia,fd(r.fecha)],
+   sum:(d)=>{const t=sum(d,'personas'),f=sum(d,'f'),m=sum(d,'m');return['TOTAL',t,f,m,'','','',''];}
+  },
+  {key:'talleres', label:'Talleres de Formación',
+   cols:['N°','Personas','PcD','F','M','Tema','Dirección','Parroquia','Fecha'],
+   fields:[
+     {k:'personas',l:'Personas atendidas',t:'number'},{k:'pcd',l:'PcD',t:'number'},
+     {k:'f',l:'Femenino',t:'number'},{k:'m',l:'Masculino',t:'number'},
+     {k:'comunidad',l:'Comunidad',t:'text',full:true},
+     {k:'tema',l:'Tema',t:'text',full:true},
+     {k:'direccion',l:'Dirección',t:'text',full:true},
+     {k:'parroquia',l:'Parroquia',t:'text',full:true},
+     {k:'fecha',l:'Fecha',t:'date'},
+   ],
+   row:(r,i)=>[i+1,r.personas||0,r.pcd||0,r.f||0,r.m||0,r.tema,r.direccion,r.parroquia,fd(r.fecha)],
+   sum:(d)=>{return['TOTAL',sum(d,'personas'),sum(d,'pcd'),sum(d,'f'),sum(d,'m'),'','','',''];}
+  },
+  {key:'consultas', label:'Consultas de Calificación',
+   cols:['N°','Atendidas','Calificadas','Sin Disc.','F','M','Dirección','Parroquia','Fecha'],
+   fields:[
+     {k:'personas',l:'Personas atendidas',t:'number'},{k:'calificadas',l:'Calificadas',t:'number'},
+     {k:'sin_disc',l:'Sin discapacidad',t:'number'},
+     {k:'f',l:'Femenino',t:'number'},{k:'m',l:'Masculino',t:'number'},
+     {k:'comunidad',l:'Comunidad',t:'text',full:true},
+     {k:'direccion',l:'Dirección',t:'text',full:true},
+     {k:'parroquia',l:'Parroquia',t:'text',full:true},
+     {k:'fecha',l:'Fecha',t:'date'},
+   ],
+   row:(r,i)=>[i+1,r.personas||0,r.calificadas||0,r.sin_disc||0,r.f||0,r.m||0,r.direccion,r.parroquia,fd(r.fecha)],
+   sum:(d)=>{return['TOTAL',sum(d,'personas'),sum(d,'calificadas'),sum(d,'sin_disc'),sum(d,'f'),sum(d,'m'),'','',''];}
+  },
+  {key:'jornadas', label:'Jornadas de Salud Integral',
+   cols:['N°','Atendidas','Calific.','Sin Disc.','Medicam.','F','M','Comunidad','Dirección','Parroquia','Fecha'],
+   fields:[
+     {k:'personas',l:'Personas atendidas',t:'number'},{k:'calificadas',l:'Calificadas',t:'number'},
+     {k:'sin_disc',l:'Sin discapacidad',t:'number'},{k:'medicamentos',l:'Medicamentos',t:'number'},
+     {k:'f',l:'Femenino',t:'number'},{k:'m',l:'Masculino',t:'number'},
+     {k:'comunidad',l:'Comunidad',t:'text',full:true},
+     {k:'direccion',l:'Dirección',t:'text',full:true},
+     {k:'parroquia',l:'Parroquia',t:'text',full:true},
+     {k:'fecha',l:'Fecha',t:'date'},
+   ],
+   row:(r,i)=>[i+1,r.personas||0,r.calificadas||0,r.sin_disc||0,r.medicamentos||0,r.f||0,r.m||0,r.comunidad||'-',r.direccion,r.parroquia,fd(r.fecha)],
+   sum:(d)=>{return['TOTAL',sum(d,'personas'),sum(d,'calificadas'),sum(d,'sin_disc'),sum(d,'medicamentos'),sum(d,'f'),sum(d,'m'),'','','',''];}
+  },
+  {key:'visitas', label:'Visitas Casa a Casa',
+   cols:['N°','Atendidas','Calificadas','Sin Disc.','F','M','Comunidad','Lugar','Parroquia','Fecha'],
+   fields:[
+     {k:'personas',l:'Personas atendidas',t:'number'},{k:'calificadas',l:'Calificadas',t:'number'},
+     {k:'sin_disc',l:'Sin discapacidad',t:'number'},
+     {k:'f',l:'Femenino',t:'number'},{k:'m',l:'Masculino',t:'number'},
+     {k:'comunidad',l:'Comunidad',t:'text',full:true},
+     {k:'lugar',l:'Lugar',t:'text',full:true},
+     {k:'parroquia',l:'Parroquia',t:'text',full:true},
+     {k:'fecha',l:'Fecha',t:'date'},
+   ],
+   row:(r,i)=>[i+1,r.personas||0,r.calificadas||0,r.sin_disc||0,r.f||0,r.m||0,r.comunidad||'-',r.lugar||'-',r.parroquia,fd(r.fecha)],
+   sum:(d)=>{return['TOTAL',sum(d,'personas'),sum(d,'calificadas'),sum(d,'sin_disc'),sum(d,'f'),sum(d,'m'),'','','',''];}
+  },
+  {key:'actividades', label:'Actividades Recreativas',
+   cols:['N°','Atendidas','PcD','Calificadas','Sin Disc.','F','M','Lugar','Parroquia','Fecha'],
+   fields:[
+     {k:'personas',l:'Personas atendidas',t:'number'},{k:'pcd',l:'PcD',t:'number'},
+     {k:'calificadas',l:'Calificadas',t:'number'},{k:'sin_disc',l:'Sin discapacidad',t:'number'},
+     {k:'f',l:'Femenino',t:'number'},{k:'m',l:'Masculino',t:'number'},
+     {k:'comunidad',l:'Comunidad',t:'text',full:true},
+     {k:'lugar',l:'Lugar',t:'text',full:true},
+     {k:'parroquia',l:'Parroquia',t:'text',full:true},
+     {k:'fecha',l:'Fecha',t:'date'},
+   ],
+   row:(r,i)=>[i+1,r.personas||0,r.pcd||0,r.calificadas||0,r.sin_disc||0,r.f||0,r.m||0,r.lugar,r.parroquia,fd(r.fecha)],
+   sum:(d)=>{return['TOTAL',sum(d,'personas'),sum(d,'pcd'),sum(d,'calificadas'),sum(d,'sin_disc'),sum(d,'f'),sum(d,'m'),'','',''];}
+  },
+  {key:'jornadas_cal', label:'Jornadas de Calificación',
+   cols:['N°','Atendidas','Calificadas','Sin Disc.','Medicam.','F','M','Comunidad','Dirección','Parroquia','Fecha'],
+   fields:[
+     {k:'personas',l:'Personas atendidas',t:'number'},{k:'calificadas',l:'Calificadas',t:'number'},
+     {k:'sin_disc',l:'Sin discapacidad',t:'number'},{k:'medicamentos',l:'Medicamentos',t:'number'},
+     {k:'f',l:'Femenino',t:'number'},{k:'m',l:'Masculino',t:'number'},
+     {k:'comunidad',l:'Comunidad',t:'text',full:true},
+     {k:'direccion',l:'Dirección',t:'text',full:true},
+     {k:'parroquia',l:'Parroquia',t:'text',full:true},
+     {k:'fecha',l:'Fecha',t:'date'},
+   ],
+   row:(r,i)=>[i+1,r.personas||0,r.calificadas||0,r.sin_disc||0,r.medicamentos||0,r.f||0,r.m||0,r.comunidad||'-',r.direccion||'-',r.parroquia||'-',fd(r.fecha)],
+   sum:(d)=>{return['TOTAL',sum(d,'personas'),sum(d,'calificadas'),sum(d,'sin_disc'),sum(d,'medicamentos'),sum(d,'f'),sum(d,'m'),'','','',''];}
+  },
+  {key:'adultos', label:'PcD Adultos Mayores',
+   cols:['N°','Atendidas','Calificadas','F','M','Comunidad','Dirección','Parroquia','Fecha'],
+   fields:[
+     {k:'personas',l:'Personas atendidas',t:'number'},{k:'calificadas',l:'Calificadas',t:'number'},
+     {k:'f',l:'Femenino',t:'number'},{k:'m',l:'Masculino',t:'number'},
+     {k:'comunidad',l:'Comunidad',t:'text',full:true},
+     {k:'direccion',l:'Dirección',t:'text',full:true},
+     {k:'parroquia',l:'Parroquia',t:'text',full:true},
+     {k:'fecha',l:'Fecha',t:'date'},
+   ],
+   row:(r,i)=>[i+1,r.personas||0,r.calificadas||0,r.f||0,r.m||0,r.comunidad||'-',r.direccion||'-',r.parroquia||'-',fd(r.fecha)],
+   sum:(d)=>{return['TOTAL',sum(d,'personas'),sum(d,'calificadas'),sum(d,'f'),sum(d,'m'),'','','',''];}
+  },
+  {key:'amor', label:'Plan de Amor en Acción',
+   cols:['N°','Atendidas','Calificadas','F','M','Comunidad','Dirección','Parroquia','Fecha','Cantidad'],
+   fields:[
+     {k:'personas',l:'Personas atendidas',t:'number'},{k:'calificadas',l:'Calificadas',t:'number'},
+     {k:'f',l:'Femenino',t:'number'},{k:'m',l:'Masculino',t:'number'},
+     {k:'comunidad',l:'Comunidad',t:'text',full:true},
+     {k:'direccion',l:'Dirección',t:'text',full:true},
+     {k:'parroquia',l:'Parroquia',t:'text',full:true},
+     {k:'fecha',l:'Fecha',t:'date'},
+     {k:'cantidad',l:'Cantidad',t:'number'},
+   ],
+   row:(r,i)=>[i+1,r.personas||0,r.calificadas||0,r.f||0,r.m||0,r.comunidad||'-',r.direccion||'-',r.parroquia||'-',fd(r.fecha),r.cantidad||0],
+   sum:(d)=>{return['TOTAL',sum(d,'personas'),sum(d,'calificadas'),sum(d,'f'),sum(d,'m'),'','','','',sum(d,'cantidad')];}
+  },
+];
+
+let nextId = {};
+MODULES.forEach(m=>{ nextId[m.key] = Math.max(0,...(DB[m.key]||[]).map(r=>r.id||0))+1; });
+
+let curModule = 'sesiones';
+let editId = null;
+let charts = {};
+
+function fd(d){if(!d)return'-';const p=d.split('-');return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:d;}
+function sum(arr,k){return arr.reduce((a,r)=>a+(Number(r[k])||0),0);}
+function n(v){return Number(v)||0;}
+
+// ── TABS ──────────────────────────────────────────────────────────────────
+const tabsEl = document.getElementById('module-tabs');
+tabsEl.innerHTML = MODULES.map(m=>`<button class="mtab${m.key===curModule?' active':''}" onclick="setModule('${m.key}')">${m.label}</button>`).join('');
+
+function setModule(key){
+  curModule=key;
+  tabsEl.querySelectorAll('.mtab').forEach((b,i)=>b.classList.toggle('active',MODULES[i].key===key));
+  document.getElementById('search-inp').value='';
+  renderTable();
+}
+
+// ── TABLE ──────────────────────────────────────────────────────────────────
+function renderTable(filter=''){
+  const mod = MODULES.find(m=>m.key===curModule);
+  const data = (DB[curModule]||[]).filter(r=>{
+    if(!filter)return true;
+    return Object.values(r).join(' ').toLowerCase().includes(filter.toLowerCase());
+  });
+  document.getElementById('rec-count').textContent = `${data.length} registro${data.length!==1?'s':''}`;
+  const thead = `<thead><tr>${mod.cols.map(c=>`<th>${c}</th>`).join('')}<th>Acciones</th></tr></thead>`;
+  const rows = data.map((r,i)=>{
+    const cells = mod.row(r,i).map(c=>`<td style="white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis">${c}</td>`).join('');
+    return `<tr><td>${cells.slice(4)}</td><td><div class="act-btns"><button class="btn-e" onclick="openEdit('${r.id}')">Editar</button><button class="btn-d" onclick="delRecord('${r.id}')">Eliminar</button></div></td></tr>`.replace('<td>','').replace(/<td>/, v=>v);
+  });
+  // rebuild properly
+  const rowsHtml = data.map((r,i)=>{
+    const cells = mod.row(r,i).map(c=>`<td>${c}</td>`).join('');
+    return `<tr>${cells}<td><div class="act-btns"><button class="btn-e" onclick="openEdit(${r.id})">Editar</button><button class="btn-d" onclick="delRecord(${r.id})">Eliminar</button></div></td></tr>`;
+  }).join('');
+  const totRow = data.length>0 ? `<tfoot><tr>${mod.sum(data).map(c=>`<td><strong>${c}</strong></td>`).join('')}<td></td></tr></tfoot>` : '';
+  document.getElementById('tbl-wrap').innerHTML = `<table>${thead}<tbody>${rowsHtml}</tbody>${totRow}</table>`;
+}
+
+document.getElementById('search-inp').addEventListener('input',e=>renderTable(e.target.value));
+
+// ── MODAL ──────────────────────────────────────────────────────────────────
+function openAdd(){
+  editId=null;
+  const mod=MODULES.find(m=>m.key===curModule);
+  document.getElementById('modal-title').textContent = `Nuevo registro — ${mod.label}`;
+  buildForm(mod,null);
+  document.getElementById('modal-bg').classList.add('open');
+}
+function openEdit(id){
+  editId=id;
+  const mod=MODULES.find(m=>m.key===curModule);
+  const rec=(DB[curModule]||[]).find(r=>r.id===id);
+  document.getElementById('modal-title').textContent = `Editar registro — ${mod.label}`;
+  buildForm(mod,rec);
+  document.getElementById('modal-bg').classList.add('open');
+}
+function buildForm(mod,rec){
+  const html=`<div class="form-grid">${mod.fields.map(f=>`
+    <div class="fg${f.full?' full':''}">
+      <label>${f.l}</label>
+      <input type="${f.t}" id="fld-${f.k}" value="${rec&&rec[f.k]!==undefined?rec[f.k]:''}" placeholder="${f.l}">
+    </div>`).join('')}</div>`;
+  document.getElementById('modal-body').innerHTML=html;
+}
+function closeModal(){document.getElementById('modal-bg').classList.remove('open');editId=null;}
+function saveRecord(){
+  const mod=MODULES.find(m=>m.key===curModule);
+  const rec={id:editId||nextId[curModule]};
+  mod.fields.forEach(f=>{
+    const el=document.getElementById('fld-'+f.k);
+    if(!el)return;
+    rec[f.k]=f.t==='number'?n(el.value):el.value;
+  });
+  if(editId){
+    const idx=(DB[curModule]||[]).findIndex(r=>r.id===editId);
+    if(idx>=0)DB[curModule][idx]=rec;
+  } else {
+    if(!DB[curModule])DB[curModule]=[];
+    DB[curModule].push(rec);
+    nextId[curModule]++;
+  }
+  closeModal();
+  renderTable(document.getElementById('search-inp').value);
+  renderDashboard();
+}
+function delRecord(id){
+  if(!confirm('¿Eliminar este registro? Esta acción no se puede deshacer.'))return;
+  DB[curModule]=(DB[curModule]||[]).filter(r=>r.id!==id);
+  renderTable(document.getElementById('search-inp').value);
+  renderDashboard();
+}
+
+document.getElementById('btn-add-rec').onclick=openAdd;
+document.getElementById('modal-bg').addEventListener('click',e=>{if(e.target===document.getElementById('modal-bg'))closeModal();});
+
+// ── PDF ────────────────────────────────────────────────────────────────────
+document.getElementById('btn-pdf').onclick=()=>{
+  const mod=MODULES.find(m=>m.key===curModule);
+  const data=DB[curModule]||[];
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+  doc.setFillColor(12,68,124);doc.rect(0,0,297,20,'F');
+  doc.setTextColor(255,255,255);doc.setFontSize(8);
+  doc.text('Dirección Estadal de Salud Integral para Personas con Discapacidad',148,8,{align:'center'});
+  doc.setFontSize(11);doc.text(mod.label.toUpperCase(),148,15,{align:'center'});
+  doc.setTextColor(0,0,0);
+  const head=[mod.cols];
+  const body=data.map((r,i)=>mod.row(r,i).map(c=>String(c)));
+  const foot=[mod.sum(data).map(c=>String(c))];
+  doc.autoTable({startY:24,head,body,foot,theme:'grid',
+    headStyles:{fillColor:[12,68,124],textColor:255,fontSize:8,fontStyle:'bold'},
+    bodyStyles:{fontSize:7,cellPadding:2},
+    alternateRowStyles:{fillColor:[230,241,251]},
+    footStyles:{fillColor:[12,68,124],textColor:255,fontStyle:'bold',fontSize:8},
+    margin:{left:8,right:8}});
+  doc.setFontSize(7);doc.setTextColor(100,100,100);
+  doc.text('Generado: '+new Date().toLocaleString('es-VE'),10,doc.lastAutoTable.finalY+6);
+  doc.save(curModule+'_2026.pdf');
+};
+
+// ── SWITCH VIEW ────────────────────────────────────────────────────────────
+function switchView(v){
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.mnav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  document.querySelectorAll('.mnav-btn')[v==='dashboard'?0:1].classList.add('active');
+  if(v==='dashboard')renderDashboard();
+  else renderTable();
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────────────────
+function calcStats(){
+  const s=DB.sesiones||[],t=DB.talleres||[],c=DB.consultas||[],j=DB.jornadas||[];
+  const v=DB.visitas||[],a=DB.actividades||[],jc=DB.jornadas_cal||[],ad=DB.adultos||[],am=DB.amor||[];
+  const allF=[...s,...t,...c,...j,...v,...a,...jc,...ad,...am];
+  const totP=allF.reduce((acc,r)=>acc+n(r.personas||r.atendidas||0),0)||sum(s,'personas')+sum(t,'personas')+sum(c,'personas')+sum(j,'personas')+sum(v,'personas')+sum(a,'personas');
+  const totF=sum(s,'f')+sum(t,'f')+sum(c,'f')+sum(j,'f')+sum(v,'f')+sum(a,'f');
+  const totM=sum(s,'m')+sum(t,'m')+sum(c,'m')+sum(j,'m')+sum(v,'m')+sum(a,'m');
+  const totMed=sum(j,'medicamentos')+sum(jc,'medicamentos');
+  return {totP:sum(s,'personas')+sum(t,'personas')+sum(c,'personas')+sum(j,'personas')+sum(v,'personas')+sum(a,'personas'),totF,totM,totMed,
+    sesP:sum(s,'personas'),sesCnt:s.length,
+    talP:sum(t,'personas'),talCnt:t.length,
+    jorP:sum(j,'personas'),jorCnt:j.length,
+    visP:sum(v,'personas'),visCnt:v.length,
+  };
+}
+
+function renderDashboard(){
+  const st=calcStats();
+  const pctF=st.totF+st.totM>0?Math.round(st.totF/(st.totF+st.totM)*100):0;
+  const pctM=100-pctF;
+
+  document.getElementById('kpi-grid').innerHTML=[
+    {label:'Total personas atendidas',val:st.totP.toLocaleString('es-VE'),sub:'Todos los programas 2026',color:'#0C447C'},
+    {label:'Sesiones educativas',val:st.sesP.toLocaleString('es-VE'),sub:st.sesCnt+' sesiones realizadas',color:'#1D9E75'},
+    {label:'Medicamentos entregados',val:st.totMed.toLocaleString('es-VE'),sub:'Jornadas de salud',color:'#BA7517'},
+    {label:'Talleres de formación',val:st.talP.toLocaleString('es-VE'),sub:st.talCnt+' talleres realizados',color:'#534AB7'},
+    {label:'Jornadas de salud',val:st.jorP.toLocaleString('es-VE'),sub:st.jorCnt+' jornadas realizadas',color:'#D85A30'},
+  ].map(k=>`<div class="kpi" style="border-left-color:${k.color}"><div class="kpi-lbl">${k.label}</div><div class="kpi-val" style="color:${k.color}">${k.val}</div><div class="kpi-sub">${k.sub}</div></div>`).join('');
+
+  document.getElementById('tot-f').textContent=st.totF.toLocaleString('es-VE');
+  document.getElementById('tot-m').textContent=st.totM.toLocaleString('es-VE');
+  document.getElementById('sexo-bar').innerHTML=`<div style="width:${pctF}%;background:#185FA5;"></div><div style="width:${pctM}%;background:#1D9E75;"></div>`;
+  document.getElementById('sexo-pct').innerHTML=`<span>Femenino ${pctF}%</span><span>Masculino ${pctM}%</span>`;
+
+  const modules=[
+    {label:'Sesiones',p:sum(DB.sesiones,'personas'),f:sum(DB.sesiones,'f'),m:sum(DB.sesiones,'m')},
+    {label:'Talleres',p:sum(DB.talleres,'personas'),f:sum(DB.talleres,'f'),m:sum(DB.talleres,'m')},
+    {label:'Consultas',p:sum(DB.consultas,'personas'),f:sum(DB.consultas,'f'),m:sum(DB.consultas,'m')},
+    {label:'Jornadas',p:sum(DB.jornadas,'personas'),f:sum(DB.jornadas,'f'),m:sum(DB.jornadas,'m')},
+    {label:'Visitas',p:sum(DB.visitas,'personas'),f:sum(DB.visitas,'f'),m:sum(DB.visitas,'m')},
+    {label:'Actividades',p:sum(DB.actividades,'personas'),f:sum(DB.actividades,'f'),m:sum(DB.actividades,'m')},
+  ];
+
+  updateChart('ch-prog',()=>new Chart(document.getElementById('ch-prog'),{
+    type:'bar',
+    data:{labels:modules.map(m=>m.label),datasets:[
+      {label:'Total',data:modules.map(m=>m.p),backgroundColor:'#0C447C'},
+      {label:'F',data:modules.map(m=>m.f),backgroundColor:'#85B7EB'},
+      {label:'M',data:modules.map(m=>m.m),backgroundColor:'#1D9E75'},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{display:false},ticks:{font:{size:10},color:'#888780'}},y:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{font:{size:10},color:'#888780'}}}}
+  }));
+
+  updateChart('ch-sexo',()=>new Chart(document.getElementById('ch-sexo'),{
+    type:'doughnut',
+    data:{labels:['Femenino','Masculino'],datasets:[{data:[st.totF,st.totM],backgroundColor:['#185FA5','#1D9E75'],borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{display:false}}}
+  }));
+
+  const sesData=DB.sesiones||[];
+  const byMonth={};
+  sesData.forEach(r=>{if(!r.fecha)return;const m=r.fecha.slice(0,7);byMonth[m]=(byMonth[m]||{p:0,c:0});byMonth[m].p+=n(r.personas);byMonth[m].c++;});
+  const months=Object.keys(byMonth).sort();
+  const mLabels={'2026-01':'Ene','2026-02':'Feb','2026-03':'Mar','2026-04':'Abr','2026-05':'May','2026-06':'Jun','2026-07':'Jul','2026-08':'Ago','2026-09':'Sep','2026-10':'Oct','2026-11':'Nov','2026-12':'Dic'};
+  updateChart('ch-mes',()=>new Chart(document.getElementById('ch-mes'),{
+    type:'bar',
+    data:{labels:months.map(m=>mLabels[m]||m),datasets:[
+      {type:'bar',label:'Personas',data:months.map(m=>byMonth[m].p),backgroundColor:'#B5D4F4',yAxisID:'y'},
+      {type:'line',label:'Sesiones',data:months.map(m=>byMonth[m].c),borderColor:'#D85A30',backgroundColor:'transparent',tension:.4,pointBackgroundColor:'#D85A30',pointRadius:5,yAxisID:'y1'},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{y:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{font:{size:10},color:'#888780'},position:'left'},
+        y1:{grid:{display:false},ticks:{font:{size:10},color:'#888780'},position:'right'},
+        x:{grid:{display:false},ticks:{font:{size:10},color:'#888780'}}}}
+  }));
+
+  const byParr={};
+  sesData.forEach(r=>{if(!r.parroquia)return;byParr[r.parroquia]=(byParr[r.parroquia]||0)+n(r.personas);});
+  const parrSorted=Object.entries(byParr).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const pColors=['#0C447C','#185FA5','#1D9E75','#5DCAA5','#534AB7','#BA7517'];
+  updateChart('ch-parr',()=>new Chart(document.getElementById('ch-parr'),{
+    type:'bar',
+    data:{labels:parrSorted.map(p=>p[0].length>22?p[0].slice(0,22)+'…':p[0]),datasets:[{data:parrSorted.map(p=>p[1]),backgroundColor:pColors,borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{font:{size:10},color:'#888780'}},y:{grid:{display:false},ticks:{font:{size:10},color:'#888780'}}}}
+  }));
+
+  const progData=[
+    {label:'Sesiones Educativas',val:st.sesCnt,max:30,color:'#0C447C'},
+    {label:'Jornadas de Salud',val:st.jorCnt,max:20,color:'#1D9E75'},
+    {label:'Talleres de Formación',val:st.talCnt,max:20,color:'#534AB7'},
+    {label:'Visitas Casa a Casa',val:st.visCnt,max:30,color:'#BA7517'},
+    {label:'Actividades Recreativas',val:sum(DB.actividades,'personas'),max:200,color:'#D85A30'},
+  ];
+  document.getElementById('prog-bars').innerHTML=progData.map(p=>{
+    const pct=Math.min(100,Math.round(p.val/p.max*100));
+    return `<div class="prog-row"><div class="prog-lbl"><span>${p.label}</span><span style="font-weight:500;color:${p.color}">${p.val}</span></div><div class="prog-bg"><div class="prog-fill" style="width:${pct}%;background:${p.color};"></div></div></div>`;
+  }).join('');
+
+  const topL=sesData.slice().sort((a,b)=>n(b.personas)-n(a.personas)).slice(0,8);
+  document.getElementById('top-tbl').innerHTML=`<thead><tr><th style="color:var(--color-text-secondary);font-weight:400;padding:4px 0;font-size:10px;border-bottom:0.5px solid var(--color-border-tertiary)">#</th><th style="color:var(--color-text-secondary);font-weight:400;padding:4px 0;font-size:10px;border-bottom:0.5px solid var(--color-border-tertiary)">Lugar</th><th style="text-align:right;color:var(--color-text-secondary);font-weight:400;padding:4px 0;font-size:10px;border-bottom:0.5px solid var(--color-border-tertiary)">Personas</th></tr></thead><tbody>`
+    +topL.map((r,i)=>`<tr><td style="color:var(--color-text-secondary);font-size:10px;padding:5px 0;border-bottom:0.5px solid var(--color-border-tertiary)">${i+1}</td><td style="font-size:11px;padding:5px 0;border-bottom:0.5px solid var(--color-border-tertiary);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.lugar}</td><td style="text-align:right;font-weight:500;color:#185FA5;font-size:11px;padding:5px 0;border-bottom:0.5px solid var(--color-border-tertiary)">${n(r.personas)}</td></tr>`).join('')+'</tbody>';
+
+  const allMods=[
+    {l:'Ses. Educativas',p:st.sesP},{l:'Jornadas Salud',p:st.jorP},
+    {l:'Talleres',p:st.talP},{l:'Visitas',p:st.visP},
+    {l:'Actividades',p:sum(DB.actividades,'personas')},{l:'Consultas',p:sum(DB.consultas,'personas')},
+    {l:'Jorn. Calific.',p:sum(DB.jornadas_cal,'personas')},{l:'Adultos',p:sum(DB.adultos,'personas')},{l:'Amor Acción',p:sum(DB.amor,'personas')},
+  ].filter(x=>x.p>0);
+  const cColors=['#0C447C','#1D9E75','#534AB7','#BA7517','#D85A30','#888780','#185FA5','#5DCAA5','#EF9F27'];
+  updateChart('ch-cons',()=>new Chart(document.getElementById('ch-cons'),{
+    type:'doughnut',
+    data:{labels:allMods.map(m=>m.l),datasets:[{data:allMods.map(m=>m.p),backgroundColor:cColors.slice(0,allMods.length),borderWidth:2,borderColor:'var(--color-background-primary)',hoverOffset:4}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'52%',
+      plugins:{legend:{display:true,position:'right',labels:{font:{size:9},color:'#888780',boxWidth:9,padding:6}},
+        tooltip:{callbacks:{label:c=>c.label+': '+c.parsed.toLocaleString('es-VE')}}}}
+  }));
+}
+
+function updateChart(id,factory){
+  if(charts[id]){charts[id].destroy();delete charts[id];}
+  const canvas=document.getElementById(id);
+  if(!canvas)return;
+  charts[id]=factory();
+}
+
+renderTable();
+renderDashboard();
+</script>
