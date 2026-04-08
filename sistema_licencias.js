@@ -5,7 +5,7 @@
 // ═══════════════════════════════════════════════════════════════
 
 window.USERS = {
-  '12345': 'Administrador General',
+  '12345': 'Manuel Aumaitre',
   '67890': 'Coordinador de Salud',
   '11111': 'Licenciada Martinez',
   '22222': 'Dr. Rodriguez',
