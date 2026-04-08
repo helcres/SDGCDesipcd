@@ -675,7 +675,7 @@ function tryLogin(){
   var code=document.getElementById('login-code').value.trim().toUpperCase();
   if(!code){ showLoginErr('Ingresa el codigo de licencia'); return; }
   if(!window.LICENSES||!Array.isArray(window.LICENSES)){
-    window.LICENSES=['12345','67890','ADMIN1'];
+    window.LICENSES=['14253','67890','ADMIN1'];
     if(!window.USERS) window.USERS={};
   }
   if(window.LICENSES.indexOf(code)===-1){
