@@ -659,7 +659,7 @@ function initSupabase(){try{supa=window.supabase.createClient(_SU,_SK);document.
 function setDbStatus(ok,msg){var el=document.getElementById("db-status");if(!el)return;el.textContent=ok?"BD: Conectada":"BD: "+msg;el.style.color=ok?"var(--success)":"var(--danger)";}
 function showLoadingOverlay(show){var el=document.getElementById("loading-overlay");if(el)el.style.display=show?"flex":"none";}
 var _NF=["id","personas","f","m","calificadas","sin_disc","medicamentos","pcd","cantidad"];
-var _MK=["sesiones","talleres","consultas","jornadas","visitas","actividades","jornadas_cal","adultos","amor"];
+var _MK=["sesiones","talleres","consultas","jornadas","visitas","actividades","jornadas_cal","adultos","amor","clasificados"];
 var _done=0;
 function _norm(rows){return(rows||[]).map(function(r){var c={};Object.keys(r).forEach(function(k){if(r[k]===null||r[k]===undefined){c[k]=_NF.indexOf(k)>=0?0:"";}else if(_NF.indexOf(k)>=0){c[k]=Number(r[k])||0;}else if(k==="fecha"&&r[k]){c[k]=String(r[k]).slice(0,10);}else{c[k]=r[k];}});return c;});}
 function cargarTodosLosModulos(onComplete){
@@ -689,11 +689,11 @@ function eliminarRegistro(key,id,cb){if(!supa){cb(false,"Sin conexion");return;}
 
 window.USERS = {
   '14253': 'Manuel Aumaitre',
-  '67890': 'Benis Guzman,
-  '11111': 'Anais Vasquéz',
+  '67890': 'Benis Guzman',
+  '11111': 'Anais Vasquez'
 };
 
-// Las licencias validas se extraen automaticamente de USERS
+// Las licencias validas se generan automaticamente desde USERS
 window.LICENSES = Object.keys(window.USERS);
 
 </script>
@@ -717,7 +717,7 @@ function tryLogin(){
   var code=document.getElementById('login-code').value.trim().toUpperCase();
   if(!code){ showLoginErr('Ingresa el codigo de licencia'); return; }
   if(!window.LICENSES||!Array.isArray(window.LICENSES)){
-    window.LICENSES=['14253','67890','ADMIN1'];
+    window.LICENSES=['14253','67890','11111'];
     if(!window.USERS) window.USERS={};
   }
   if(window.LICENSES.indexOf(code)===-1){
@@ -1479,7 +1479,7 @@ window.addEventListener('load',function(){
 
   cargarTodosLosModulos(function(){
     if(!window.LICENSES||!Array.isArray(window.LICENSES)){
-      window.LICENSES=['12345']; if(!window.USERS) window.USERS={};
+      window.LICENSES=['14253','67890','11111']; if(!window.USERS) window.USERS={'14253':'Manuel Aumaitre','67890':'Benis Guzman','11111':'Anais Vasquez'};
     }
     var savedCode=sessionStorage.getItem('desipcd_user');
     if(savedCode && window.LICENSES.indexOf(savedCode)!==-1){
