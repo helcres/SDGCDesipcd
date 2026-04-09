@@ -858,7 +858,7 @@ var DB = {
 };
 
 var NEXT_ID = {};
-['sesiones','talleres','consultas','jornadas','visitas','actividades','jornadas_cal','adultos','amor','clasificados'].forEach(function(k){
+['sesiones','talleres','consultas','jornadas','visitas','actividades','jornadas_cal','adultos','amor'].forEach(function(k){
   NEXT_ID[k] = 1;
   (DB[k]||[]).forEach(function(r){ if(r.id >= NEXT_ID[k]) NEXT_ID[k] = r.id + 1; });
 });
@@ -911,11 +911,7 @@ var MODULES = [
    fields:[{k:'personas',l:'Personas atendidas',t:'number',req:true},{k:'calificadas',l:'Calificadas',t:'number'},{k:'f',l:'Femenino',t:'number',req:true},{k:'m',l:'Masculino',t:'number',req:true},{k:'comunidad',l:'Comunidad',t:'text'},{k:'direccion',l:'Direccion',t:'text',full:true},{k:'parroquia',l:'Parroquia',t:'text',req:true,full:true},{k:'fecha',l:'Fecha',t:'date',req:true}],
    row:function(r,i){return [i+1,r.personas||0,r.calificadas||0,r.f||0,r.m||0,r.comunidad||'-',r.direccion||'-',r.parroquia||'-',fd(r.fecha)];},
    sum:function(d){return ['TOTAL',sv(d,'personas'),sv(d,'calificadas'),sv(d,'f'),sv(d,'m'),'','','',''];},locKey:'direccion'},
-  {key:'clasificados',label:'Clasificados y Calificados',ico:'CL',color:'#c026d3',
-   cols:['N','Nombre','Edad','Sexo','Cedula','Discapacidad','Porcentaje','Comunidad','Parroquia','Fecha Nac'],
-   fields:[{k:'nombre',l:'Nombres y Apellidos',t:'text',req:true,full:true},{k:'edad',l:'Edad',t:'number',req:true},{k:'sexo',l:'Sexo (M/F)',t:'text',req:true},{k:'cedula',l:'Cedula / Documento',t:'text',req:true},{k:'discapacidad',l:'Tipo de Discapacidad',t:'text',req:true,full:true},{k:'porcentaje',l:'Porcentaje Discapacidad',t:'text'},{k:'telefono',l:'Telefono',t:'text'},{k:'direccion',l:'Direccion',t:'text',full:true},{k:'comunidad',l:'Comunidad',t:'text'},{k:'parroquia',l:'Parroquia',t:'text',req:true,full:true},{k:'fecha',l:'Fecha de Nacimiento',t:'date'}],
-   row:function(r,i){return [i+1,r.nombre||'-',r.edad||0,r.sexo||'-',r.cedula||'-',r.discapacidad||'-',r.porcentaje||'-',r.comunidad||'-',r.parroquia||'-',r.fecha||'-'];},
-   sum:function(d){return ['TOTAL '+d.length+' personas','','','','','','','','',''];},locKey:'parroquia'},
+  ,
   {key:'amor',label:'Plan de Amor en Accion',ico:'PA',color:'#e11d48',
    cols:['N','Atendidas','Calificadas','F','M','Comunidad','Direccion','Parroquia','Fecha','Cantidad'],
    fields:[{k:'personas',l:'Personas atendidas',t:'number',req:true},{k:'calificadas',l:'Calificadas',t:'number'},{k:'f',l:'Femenino',t:'number',req:true},{k:'m',l:'Masculino',t:'number',req:true},{k:'comunidad',l:'Comunidad',t:'text'},{k:'direccion',l:'Direccion',t:'text',full:true},{k:'parroquia',l:'Parroquia',t:'text',req:true,full:true},{k:'fecha',l:'Fecha',t:'date',req:true},{k:'cantidad',l:'Cantidad',t:'number'}],
@@ -1589,11 +1585,23 @@ window.addEventListener('load',function(){
     function row(id, lbl, val, type, req, full){
       val = (val === undefined || val === null) ? '' : val;
       var cls = 'fg-group' + (full ? ' full' : '');
-      var inp = '<input class="fg-ctrl" type="' + (type||'text') + '" id="cf-' + id + '"'
-              + ' value="' + esc2(String(val)) + '"'
-              + (type === 'text' ? ' oninput="this.value=this.value.toUpperCase()"' : '')
-              + (req ? ' required' : '')
-              + (type === 'number' ? ' min="0"' : '') + '>';
+      var inp;
+      if(type === 'porc'){
+        var pval = String(val).replace('%','');
+        inp = '<div style="position:relative">'
+            + '<input class="fg-ctrl" type="number" id="cf-' + id + '" min="0" max="100"'
+            + ' value="' + esc2(pval) + '" style="padding-right:30px"'
+            + ' oninput="this.value=Math.min(100,Math.max(0,parseInt(this.value)||0))"'
+            + ' placeholder="0">'
+            + '<span style="position:absolute;right:10px;top:50%;transform:translateY(-50%);font-weight:600;color:var(--text2)">%</span>'
+            + '</div>';
+      } else {
+        inp = '<input class="fg-ctrl" type="' + (type||'text') + '" id="cf-' + id + '"'
+            + ' value="' + esc2(String(val)) + '"'
+            + (type === 'text' ? ' oninput="this.value=this.value.toUpperCase()"' : '')
+            + (req ? ' required' : '')
+            + (type === 'number' ? ' min="0"' : '') + '>';
+      }
       return '<div class="' + cls + '"><label class="fg-lbl">' + lbl + (req ? '<span class="req">*</span>' : '') + '</label>' + inp + '</div>';
     }
     return '<div class="fg">'
@@ -1602,7 +1610,7 @@ window.addEventListener('load',function(){
       + row('edad',        'Edad',                    r.edad,        'number', true)
       + row('sexo',        'Sexo (M / F)',             r.sexo,        'text',   true)
       + row('discapacidad','Tipo de Discapacidad',    r.discapacidad,'text',   true,  true)
-      + row('porcentaje',  'Porcentaje Discapacidad', r.porcentaje,  'text')
+      + row('porcentaje',  'Porcentaje Discapacidad', r.porcentaje,  'porc')
       + row('telefono',    'Telefono',                r.telefono,    'text')
       + row('direccion',   'Direccion',               r.direccion,   'text',   false, true)
       + row('comunidad',   'Comunidad',               r.comunidad,   'text')
@@ -1642,7 +1650,7 @@ window.addEventListener('load',function(){
     }
     var rec = {
       nombre:nombre, cedula:cedula, edad:edad, sexo:sexo, discapacidad:disc,
-      porcentaje:  getVal('porcentaje').toUpperCase(),
+      porcentaje:  (getVal('porcentaje') ? getVal('porcentaje').replace('%','') + '%' : ''),
       telefono:    getVal('telefono'),
       direccion:   getVal('direccion').toUpperCase(),
       comunidad:   getVal('comunidad').toUpperCase(),
