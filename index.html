@@ -392,8 +392,8 @@ table.dt tfoot td{padding:9px 11px;font-weight:600;font-size:11.5px;background:v
       </div>
       <div class="sec-lbl">Modulos de datos</div>
       <div id="mod-nav"></div>
-      <div class="sec-lbl" style="margin-top:8px">Registros Individuales</div>
-      <div class="ni" data-view="clasificados" onclick="switchView('clasificados')"><span class="ico" style="font-size:9px;font-weight:700;color:#c026d3;background:#c026d322;width:20px;height:20px;border-radius:4px;display:flex;align-items:center;justify-content:center;">CL</span><span class="lbl">Clasificados y Calificados</span><span class="bdg" id="bdg-clas" style="background:#c026d3">0</span></div>
+      <div class="sec-lbl" style="margin-top:8px;border-top:1px solid var(--border);padding-top:10px">Registros Individuales</div>
+      <div class="ni" id="nav-clas" data-view="clasificados"><span class="ico" style="font-size:9px;font-weight:700;color:#c026d3;background:#c026d322;width:20px;height:20px;border-radius:4px;display:flex;align-items:center;justify-content:center;">CL</span><span class="lbl">Clasificados y Calificados</span><span class="bdg" id="bdg-clas" style="background:#c026d3">0</span></div>
     </nav>
     <div class="sb-foot">
       <div class="sb-date" id="cur-date"></div>
@@ -567,38 +567,33 @@ table.dt tfoot td{padding:9px 11px;font-weight:600;font-size:11.5px;background:v
       </div>
 
 
+
       <!-- CLASIFICADOS Y CALIFICADOS -->
       <div id="v-clasificados" class="view">
-        <!-- Mini dashboard -->
         <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:16px" id="clas-kpis"></div>
-        <!-- Botón Google Forms -->
-        <div class="card" style="margin-bottom:14px;background:linear-gradient(135deg,#c026d322,#7c3aed11);border-color:#c026d344">
+        <div class="card" style="margin-bottom:14px;background:var(--surface);border-color:#c026d344">
           <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
             <div style="flex:1">
               <div class="card-t" style="color:#c026d3">Registro via Formulario Google</div>
-              <div class="card-s">Completa el formulario oficial - los campos se prellenan con los datos del ultimo registro agregado</div>
+              <div class="card-s">Abre el formulario oficial en una nueva pestana. Los datos del ultimo registro se copian al portapapeles.</div>
             </div>
-            <button class="btn" style="background:#c026d3;color:white;white-space:nowrap" onclick="openGoogleForm()">
+            <button class="btn" style="background:#c026d3;color:white" id="btn-gform">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
               Abrir Formulario
             </button>
           </div>
-          <div style="margin-top:10px;padding:8px 10px;background:var(--warn-bg);border-radius:6px;font-size:11px;color:var(--warn)">
-            <strong>Nota:</strong> El formulario de Google es externo. Al abrirlo, los datos del ultimo registro agregado se copian al portapapeles para facilitar el llenado - o usa el boton <strong>+ Nuevo</strong> para registrar directamente en el sistema sin formulario externo.
-          </div>
         </div>
-        <!-- Tabla CRUD -->
         <div class="card">
           <div class="tbl-toolbar" style="margin-bottom:12px">
-            <button class="btn btn-primary" onclick="clasOpenAdd()" style="background:#c026d3">
+            <button class="btn btn-primary" id="btn-clas-add" style="background:#c026d3">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
               Nuevo registro
             </button>
             <div class="search-w">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-              <input class="search-inp" id="clas-srch" placeholder="Buscar por nombre, cedula, parroquia..." oninput="renderClasTable()">
+              <input class="search-inp" id="clas-srch" placeholder="Buscar por nombre, cedula, parroquia...">
             </div>
-            <button class="btn btn-secondary" onclick="clasExportPDF()">
+            <button class="btn btn-secondary" id="btn-clas-pdf">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               Exportar PDF
             </button>
@@ -886,7 +881,7 @@ var MODULES = [
    fields:[{k:'personas',l:'Personas atendidas',t:'number',req:true},{k:'pcd',l:'PcD atendidos',t:'number'},{k:'f',l:'Femenino',t:'number',req:true},{k:'m',l:'Masculino',t:'number',req:true},{k:'comunidad',l:'Comunidad',t:'text'},{k:'tema',l:'Tema del taller',t:'text',req:true,full:true},{k:'direccion',l:'Direccion / Sede',t:'text',req:true,full:true},{k:'parroquia',l:'Parroquia',t:'text',req:true,full:true},{k:'fecha',l:'Fecha',t:'date',req:true}],
    row:function(r,i){return [i+1,r.personas||0,r.pcd||0,r.f||0,r.m||0,r.tema||'-',r.direccion||'-',r.parroquia||'-',fd(r.fecha)];},
    sum:function(d){return ['TOTAL',sv(d,'personas'),sv(d,'pcd'),sv(d,'f'),sv(d,'m'),'','','',''];},locKey:'direccion'},
-  {key:'consultas',label:'Clasificacion y Calificacion',ico:'CC',color:'#0891b2',
+  {key:'consultas',label:'Consultas de Calificacion',ico:'CC',color:'#0891b2',
    cols:['N','Atendidas','Calificadas','Sin Disc','F','M','Direccion','Parroquia','Fecha'],
    fields:[{k:'personas',l:'Personas atendidas',t:'number',req:true},{k:'calificadas',l:'Calificadas',t:'number'},{k:'sin_disc',l:'Sin discapacidad',t:'number'},{k:'f',l:'Femenino',t:'number',req:true},{k:'m',l:'Masculino',t:'number',req:true},{k:'comunidad',l:'Comunidad',t:'text'},{k:'direccion',l:'Direccion',t:'text',req:true,full:true},{k:'parroquia',l:'Parroquia',t:'text',req:true,full:true},{k:'fecha',l:'Fecha',t:'date',req:true}],
    row:function(r,i){return [i+1,r.personas||0,r.calificadas||0,r.sin_disc||0,r.f||0,r.m||0,r.direccion||'-',r.parroquia||'-',fd(r.fecha)];},
@@ -1511,230 +1506,285 @@ window.addEventListener('load',function(){
 </div><style>@keyframes spin{to{transform:rotate(360deg);}}</style>
 
 <script>
-// -- CLASIFICADOS Y CALIFICADOS ------------------------------------------------
-var _clasEditId = null;
+(function(){
+  var _editId = null;
+  var GFORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSf2gICzrzieNliFVXUjEpmxSbVtHrHQDSuxCKwATrj3-jkLag/viewform';
 
-function renderClasKPIs(){
-  var data = DB.clasificados || [];
-  var totF = data.filter(function(r){return r.sexo==='F';}).length;
-  var totM = data.filter(function(r){return r.sexo==='M';}).length;
-  var tipos = {};
-  data.forEach(function(r){ var t=r.discapacidad||'Sin datos'; tipos[t]=(tipos[t]||0)+1; });
-  var topTipo = Object.entries(tipos).sort(function(a,b){return b[1]-a[1];})[0];
-  var el = document.getElementById('clas-kpis');
-  if(!el) return;
-  el.innerHTML = [
-    {l:'Total Clasificados',v:data.length,c:'#c026d3'},
-    {l:'Femenino',v:totF,c:'#1e6fbf'},
-    {l:'Masculino',v:totM,c:'#059669'},
-    {l:'Tipo predominante',v:topTipo?topTipo[0].split(' ')[0]:'-',c:'#d97706'}
-  ].map(function(k){
-    return '<div class="kpi" style="border-left-color:'+k.c+'"><div class="kpi-l">'+k.l+'</div>'
-      +'<div class="kpi-v" style="color:'+k.c+';font-size:'+(typeof k.v==='number'?'26':'16')+'px">'+k.v+'</div></div>';
-  }).join('');
-  var bdg = document.getElementById('bdg-clas');
-  if(bdg) bdg.textContent = data.length;
-}
+  function esc2(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
-function renderClasTable(){
-  var data = DB.clasificados || [];
-  var filter = (document.getElementById('clas-srch')||{}).value || '';
-  if(filter){
-    data = data.filter(function(r){
-      return Object.values(r).join(' ').toLowerCase().indexOf(filter.toLowerCase()) >= 0;
+  function renderKPIs(){
+    var data = DB.clasificados || [];
+    var totF = 0, totM = 0;
+    var tipos = {};
+    data.forEach(function(r){
+      if(r.sexo === 'F') totF++;
+      else if(r.sexo === 'M') totM++;
+      var t = r.discapacidad || 'Sin datos';
+      tipos[t] = (tipos[t]||0)+1;
     });
+    var topArr = Object.keys(tipos).sort(function(a,b){return tipos[b]-tipos[a];});
+    var topTipo = topArr.length ? topArr[0].split(' ')[0] : '-';
+    var el = document.getElementById('clas-kpis');
+    if(!el) return;
+    var kpis = [
+      {l:'Total Clasificados', v:data.length, c:'#c026d3'},
+      {l:'Femenino',           v:totF,        c:'#1e6fbf'},
+      {l:'Masculino',          v:totM,        c:'#059669'},
+      {l:'Tipo predominante',  v:topTipo,     c:'#d97706'}
+    ];
+    el.innerHTML = kpis.map(function(k){
+      var fs = typeof k.v === 'number' ? '26px' : '15px';
+      return '<div class="kpi" style="border-left-color:'+k.c+'"><div class="kpi-l">'+k.l+'</div>'
+           + '<div class="kpi-v" style="color:'+k.c+';font-size:'+fs+'">'+k.v+'</div></div>';
+    }).join('');
+    var bdg = document.getElementById('bdg-clas');
+    if(bdg) bdg.textContent = data.length;
   }
-  var bdg = document.getElementById('clas-bdg');
-  if(bdg) bdg.textContent = data.length + ' registro' + (data.length!==1?'s':'');
 
-  var cols = ['N','Nombre','Edad','Sexo','Cedula','Discapacidad','%','Comunidad','Parroquia','Fecha Nac'];
-  var thead = '<thead><tr>' + cols.map(function(c){return '<th>'+c+'</th>';}).join('') + '<th style="width:120px">Acciones</th></tr></thead>';
-  var tbody;
-  if(!data.length){
-    tbody = '<tbody><tr><td colspan="'+(cols.length+1)+'" style="text-align:center;padding:32px;color:var(--text3)">Sin registros. Usa + Nuevo para agregar.</td></tr></tbody>';
-  } else {
-    tbody = '<tbody>' + data.map(function(r,i){
-      var rid = r.id;
-      return '<tr>'
-        +'<td>'+(i+1)+'</td>'
-        +'<td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(r.nombre||'')+'">'+esc(r.nombre||'-')+'</td>'
-        +'<td>'+esc(String(r.edad||'-'))+'</td>'
-        +'<td><span style="padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;background:'+(r.sexo==='F'?'#dbeafe':'#d1fae5')+';color:'+(r.sexo==='F'?'#1e40af':'#065f46')+'">'+esc(r.sexo||'-')+'</span></td>'
-        +'<td style="font-family:var(--mono);font-size:11px">'+esc(r.cedula||'-')+'</td>'
-        +'<td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(r.discapacidad||'-')+'</td>'
-        +'<td>'+esc(r.porcentaje||'-')+'</td>'
-        +'<td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(r.comunidad||'-')+'</td>'
-        +'<td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(r.parroquia||'-')+'</td>'
-        +'<td style="font-size:11px">'+esc(r.fecha||'-')+'</td>'
-        +'<td><div class="td-act">'
-        +'<button class="btn btn-secondary btn-sm" onclick="clasEdit('+rid+')">Editar</button>'
-        +'<button class="btn btn-danger btn-sm" onclick="clasDelete('+rid+')">Eliminar</button>'
-        +'</div></td></tr>';
-    }).join('') + '</tbody>';
+  function renderTable(){
+    var allData = DB.clasificados || [];
+    var srch = document.getElementById('clas-srch');
+    var filter = srch ? srch.value.toLowerCase() : '';
+    var data = filter ? allData.filter(function(r){
+      return Object.values(r).join(' ').toLowerCase().indexOf(filter) >= 0;
+    }) : allData;
+
+    var bdg = document.getElementById('clas-bdg');
+    if(bdg) bdg.textContent = data.length + ' registro' + (data.length!==1?'s':'');
+
+    var cols = ['N','Nombre','Edad','Sexo','Cedula','Discapacidad','%','Comunidad','Parroquia','Fecha Nac'];
+    var th = cols.map(function(c){ return '<th>'+c+'</th>'; }).join('') + '<th style="width:120px">Acciones</th>';
+    var tbody = '';
+    if(!data.length){
+      tbody = '<tr><td colspan="'+(cols.length+1)+'" style="text-align:center;padding:32px;color:var(--text3)">Sin registros</td></tr>';
+    } else {
+      data.forEach(function(r,i){
+        var rid = r.id;
+        var sexBg = r.sexo === 'F' ? '#dbeafe' : '#d1fae5';
+        var sexCo = r.sexo === 'F' ? '#1e40af' : '#065f46';
+        tbody += '<tr>'
+          +'<td>'+(i+1)+'</td>'
+          +'<td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc2(r.nombre||'')+'">'+esc2(r.nombre||'-')+'</td>'
+          +'<td>'+esc2(String(r.edad||'-'))+'</td>'
+          +'<td><span style="padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;background:'+sexBg+';color:'+sexCo+'">'+esc2(r.sexo||'-')+'</span></td>'
+          +'<td style="font-family:var(--mono);font-size:11px">'+esc2(r.cedula||'-')+'</td>'
+          +'<td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc2(r.discapacidad||'-')+'</td>'
+          +'<td>'+esc2(r.porcentaje||'-')+'</td>'
+          +'<td style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc2(r.comunidad||'-')+'</td>'
+          +'<td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc2(r.parroquia||'-')+'</td>'
+          +'<td style="font-size:11px">'+esc2(r.fecha||'-')+'</td>'
+          +'<td><div class="td-act">'
+          +'<button class="btn btn-secondary btn-sm" onclick="window._clasEdit('+rid+')">Editar</button>'
+          +'<button class="btn btn-danger btn-sm" onclick="window._clasDel('+rid+')">Eliminar</button>'
+          +'</div></td></tr>';
+      });
+    }
+    var el = document.getElementById('clas-wrap');
+    if(el) el.innerHTML = '<table class="dt"><thead><tr>'+th+'</tr></thead><tbody>'+tbody+'</tbody></table>';
+    renderKPIs();
   }
-  var el = document.getElementById('clas-wrap');
-  if(el) el.innerHTML = '<table class="dt">' + thead + tbody + '</table>';
-  renderClasKPIs();
-}
 
-function clasOpenAdd(){
-  _clasEditId = null;
-  document.getElementById('m-title').textContent = 'Nuevo Clasificado / Calificado';
-  document.getElementById('m-sub').textContent = 'Registro individual de PcD';
-  document.getElementById('m-body').innerHTML = clasFormHTML(null);
-  document.getElementById('modal').classList.add('open');
-}
-
-function clasEdit(id){
-  var rec = (DB.clasificados||[]).find(function(r){return r.id===id;});
-  if(!rec){ showToast('Registro no encontrado','err'); return; }
-  _clasEditId = id;
-  document.getElementById('m-title').textContent = 'Editar registro #'+id;
-  document.getElementById('m-sub').textContent = rec.nombre||'';
-  document.getElementById('m-body').innerHTML = clasFormHTML(rec);
-  document.getElementById('modal').classList.add('open');
-}
-
-function clasFormHTML(rec){
-  var r = rec || {};
-  function fi(id,label,val,type,req,full){
-    val = val===undefined||val===null?'':val;
-    return '<div class="fg-group'+(full?' full':'')+'"><label class="fg-lbl">'+label+(req?'<span class="req">*</span>':'')+'</label>'
-      +'<input class="fg-ctrl" type="'+(type||'text')+'" id="clas-fld-'+id+'" value="'+esc(String(val))+'"'+(type!=='date'?' oninput="if(this.type==='text')this.value=this.value.toUpperCase()"':'')+(req?' required':'')+(type==='number'?' min="0"':'')+'></div>';
+  function buildForm(rec){
+    var r = rec || {};
+    function row(id, lbl, val, type, req, full){
+      val = (val === undefined || val === null) ? '' : val;
+      var cls = 'fg-group' + (full ? ' full' : '');
+      var inp = '<input class="fg-ctrl" type="' + (type||'text') + '" id="cf-' + id + '"'
+              + ' value="' + esc2(String(val)) + '"'
+              + (type === 'text' ? ' oninput="this.value=this.value.toUpperCase()"' : '')
+              + (req ? ' required' : '')
+              + (type === 'number' ? ' min="0"' : '') + '>';
+      return '<div class="' + cls + '"><label class="fg-lbl">' + lbl + (req ? '<span class="req">*</span>' : '') + '</label>' + inp + '</div>';
+    }
+    return '<div class="fg">'
+      + row('nombre',      'Nombres y Apellidos',     r.nombre,      'text',   true,  true)
+      + row('cedula',      'Cedula / Documento',      r.cedula,      'text',   true)
+      + row('edad',        'Edad',                    r.edad,        'number', true)
+      + row('sexo',        'Sexo (M / F)',             r.sexo,        'text',   true)
+      + row('discapacidad','Tipo de Discapacidad',    r.discapacidad,'text',   true,  true)
+      + row('porcentaje',  'Porcentaje Discapacidad', r.porcentaje,  'text')
+      + row('telefono',    'Telefono',                r.telefono,    'text')
+      + row('direccion',   'Direccion',               r.direccion,   'text',   false, true)
+      + row('comunidad',   'Comunidad',               r.comunidad,   'text')
+      + row('parroquia',   'Parroquia',               r.parroquia,   'text',   true,  true)
+      + row('fecha',       'Fecha de Nacimiento',     r.fecha,       'date')
+      + '</div>';
   }
-  return '<div class="fg">'
-    +fi('nombre','Nombres y Apellidos',r.nombre,'text',true,true)
-    +fi('cedula','Cedula / Documento',r.cedula,'text',true)
-    +fi('edad','Edad',r.edad,'number',true)
-    +fi('sexo','Sexo (M / F)',r.sexo,'text',true)
-    +fi('discapacidad','Tipo de Discapacidad',r.discapacidad,'text',true,true)
-    +fi('porcentaje','Porcentaje Discapacidad',r.porcentaje,'text')
-    +fi('telefono','Telefono',r.telefono,'text')
-    +fi('direccion','Direccion',r.direccion,'text',false,true)
-    +fi('comunidad','Comunidad',r.comunidad,'text')
-    +fi('parroquia','Parroquia',r.parroquia,'text',true,true)
-    +fi('fecha','Fecha de Nacimiento',r.fecha,'date')
-    +'</div>';
-}
 
-function clasSave(){
-  var nombre = document.getElementById('clas-fld-nombre').value.trim().toUpperCase();
-  var cedula = document.getElementById('clas-fld-cedula').value.trim().toUpperCase();
-  var edad   = Number(document.getElementById('clas-fld-edad').value)||0;
-  var sexo   = document.getElementById('clas-fld-sexo').value.trim().toUpperCase();
-  var disc   = document.getElementById('clas-fld-discapacidad').value.trim().toUpperCase();
-  if(!nombre||!cedula||!sexo||!disc){ showToast('Nombre, cedula, sexo y discapacidad son requeridos','err'); return; }
-  var rec = {
-    nombre:nombre, cedula:cedula, edad:edad, sexo:sexo, discapacidad:disc,
-    porcentaje: document.getElementById('clas-fld-porcentaje').value.trim().toUpperCase(),
-    telefono:   document.getElementById('clas-fld-telefono').value.trim(),
-    direccion:  document.getElementById('clas-fld-direccion').value.trim().toUpperCase(),
-    comunidad:  document.getElementById('clas-fld-comunidad').value.trim().toUpperCase(),
-    parroquia:  document.getElementById('clas-fld-parroquia').value.trim().toUpperCase(),
-    fecha:      document.getElementById('clas-fld-fecha').value || null,
-    modificado_por: currentUserName||currentUser,
-    modificado_en: new Date().toISOString()
-  };
-  closeModal();
-  showToast('Guardando...');
-  if(_clasEditId !== null){
-    actualizarRegistro('clasificados', _clasEditId, rec, function(ok, err){
-      if(!ok){ showToast('Error: '+(err||'?'),'err'); return; }
-      var idx = (DB.clasificados||[]).findIndex(function(r){return r.id===_clasEditId;});
-      if(idx>=0){ rec.id=_clasEditId; DB.clasificados[idx]=rec; }
-      logAudit('EDITAR','Clasificados','Registro #'+_clasEditId);
-      showToast('Registro #'+_clasEditId+' actualizado');
-      renderClasTable();
-    });
-  } else {
-    rec.creado_por = currentUserName||currentUser;
-    rec.creado_en  = new Date().toISOString();
-    insertarRegistro('clasificados', rec, function(newRec, err){
-      if(!newRec){ showToast('Error: '+(err||'?'),'err'); return; }
-      if(!DB.clasificados) DB.clasificados=[];
-      DB.clasificados.push(newRec);
-      NEXT_ID.clasificados = newRec.id+1;
-      logAudit('AGREGAR','Clasificados','Registro #'+newRec.id);
-      showToast('Registro #'+newRec.id+' agregado');
-      renderClasTable();
-    });
+  function getVal(id){ var el=document.getElementById('cf-'+id); return el ? el.value.trim() : ''; }
+
+  function openAdd(){
+    _editId = null;
+    document.getElementById('m-title').textContent = 'Nuevo Clasificado / Calificado';
+    document.getElementById('m-sub').textContent   = 'Registro individual de PcD';
+    document.getElementById('m-body').innerHTML    = buildForm(null);
+    document.getElementById('modal').classList.add('open');
   }
-}
 
-function clasDelete(id){
-  pendingDeleteId = id;
-  currentModule = 'clasificados';
-  document.getElementById('conf').classList.add('open');
-}
-
-function clasExportPDF(){
-  var data = DB.clasificados || [];
-  var doc = new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
-  doc.setFillColor(192,38,211); doc.rect(0,0,297,22,'F');
-  doc.setTextColor(255,255,255); doc.setFontSize(8);
-  doc.text('Direccion Estadal de Salud Integral para Personas con Discapacidad',148,8,{align:'center'});
-  doc.setFontSize(11); doc.text('REGISTRO DE PcD CLASIFICADAS Y CALIFICADAS 2026',148,16,{align:'center'});
-  doc.setTextColor(0,0,0); doc.setFontSize(7);
-  doc.text('Generado: '+new Date().toLocaleString('es-VE')+' | Total: '+data.length+' personas',287,26,{align:'right'});
-  doc.autoTable({startY:29,
-    head:[['N','Nombre','Edad','Sexo','Cedula','Discapacidad','%','Comunidad','Parroquia']],
-    body:data.map(function(r,i){return [i+1,r.nombre||'-',r.edad||'-',r.sexo||'-',r.cedula||'-',r.discapacidad||'-',r.porcentaje||'-',r.comunidad||'-',r.parroquia||'-'];}),
-    theme:'grid',headStyles:{fillColor:[192,38,211],textColor:255,fontSize:8,fontStyle:'bold'},
-    bodyStyles:{fontSize:7,cellPadding:2},alternateRowStyles:{fillColor:[253,244,255]},
-    margin:{left:6,right:6}});
-  doc.save('clasificados_calificados_2026.pdf');
-}
-
-function openGoogleForm(){
-  var data = DB.clasificados || [];
-  var last = data[data.length-1];
-  if(last){
-    var texto = 'Datos para prefill del formulario:
-'
-      +'Nombre: '+( last.nombre||'')+'
-'
-      +'Cedula: '+(last.cedula||'')+'
-'
-      +'Edad: '+(last.edad||'')+'
-'
-      +'Sexo: '+(last.sexo||'')+'
-'
-      +'Discapacidad: '+(last.discapacidad||'')+'
-'
-      +'Parroquia: '+(last.parroquia||'')+'
-'
-      +'Comunidad: '+(last.comunidad||'');
-    try{ navigator.clipboard.writeText(texto); showToast('Datos copiados al portapapeles'); }catch(e){}
+  function openEdit(id){
+    var rec = (DB.clasificados||[]).find(function(r){ return r.id === id; });
+    if(!rec){ showToast('Registro no encontrado','err'); return; }
+    _editId = id;
+    document.getElementById('m-title').textContent = 'Editar clasificado #'+id;
+    document.getElementById('m-sub').textContent   = rec.nombre || '';
+    document.getElementById('m-body').innerHTML    = buildForm(rec);
+    document.getElementById('modal').classList.add('open');
   }
-  window.open('https://docs.google.com/forms/d/e/1FAIpQLSf2gICzrzieNliFVXUjEpmxSbVtHrHQDSuxCKwATrj3-jkLag/viewform','_blank');
-}
 
-// Override saveRecord for clasificados modal
-var _origSaveRecord = saveRecord;
-function saveRecord(){
-  if(document.getElementById('clas-fld-nombre')){ clasSave(); return; }
-  _origSaveRecord();
-}
-
-// Hook into switchView for clasificados
-var _origSwitchView = switchView;
-function switchView(view){
-  _origSwitchView(view);
-  if(view==='clasificados'){
-    renderClasTable();
-    document.querySelectorAll('.ni[data-view]').forEach(function(i){i.classList.toggle('active',i.dataset.view===view);});
-    var tt=document.getElementById('t-title'); if(tt) tt.textContent='Clasificados y Calificados';
-    var ts=document.getElementById('t-sub'); if(ts) ts.textContent='Registro individual de PcD clasificadas y calificadas 2026';
+  function save(){
+    var nombre = getVal('nombre').toUpperCase();
+    var cedula = getVal('cedula').toUpperCase();
+    var edad   = Number(getVal('edad')) || 0;
+    var sexo   = getVal('sexo').toUpperCase();
+    var disc   = getVal('discapacidad').toUpperCase();
+    if(!nombre || !cedula || !sexo || !disc){
+      showToast('Nombre, cedula, sexo y discapacidad son requeridos','err'); return;
+    }
+    var rec = {
+      nombre:nombre, cedula:cedula, edad:edad, sexo:sexo, discapacidad:disc,
+      porcentaje:  getVal('porcentaje').toUpperCase(),
+      telefono:    getVal('telefono'),
+      direccion:   getVal('direccion').toUpperCase(),
+      comunidad:   getVal('comunidad').toUpperCase(),
+      parroquia:   getVal('parroquia').toUpperCase(),
+      fecha:       getVal('fecha') || null,
+      modificado_por: currentUserName||currentUser,
+      modificado_en:  new Date().toISOString()
+    };
+    closeModal();
+    showToast('Guardando...');
+    if(_editId !== null){
+      actualizarRegistro('clasificados', _editId, rec, function(ok, err){
+        if(!ok){ showToast('Error: '+(err||'?'),'err'); return; }
+        var idx = (DB.clasificados||[]).findIndex(function(r){ return r.id === _editId; });
+        if(idx >= 0){ rec.id = _editId; DB.clasificados[idx] = rec; }
+        logAudit('EDITAR','Clasificados','#'+_editId);
+        showToast('Registro actualizado');
+        renderTable();
+      });
+    } else {
+      rec.creado_por = currentUserName||currentUser;
+      rec.creado_en  = new Date().toISOString();
+      insertarRegistro('clasificados', rec, function(newRec, err){
+        if(!newRec){ showToast('Error: '+(err||'?'),'err'); return; }
+        if(!DB.clasificados) DB.clasificados = [];
+        DB.clasificados.push(newRec);
+        NEXT_ID.clasificados = newRec.id + 1;
+        logAudit('AGREGAR','Clasificados','#'+newRec.id);
+        showToast('Registro agregado');
+        renderTable();
+      });
+    }
   }
-}
 
-// Update badge on load
-window.addEventListener('load',function(){
-  setTimeout(function(){
-    var bdg=document.getElementById('bdg-clas');
-    if(bdg && DB.clasificados) bdg.textContent=DB.clasificados.length;
-  }, 3000);
-},true);
+  function del(id){
+    pendingDeleteId = id;
+    currentModule  = 'clasificados';
+    document.getElementById('conf').classList.add('open');
+  }
+
+  function exportPDF(){
+    var data = DB.clasificados || [];
+    var doc = new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+    doc.setFillColor(192,38,211); doc.rect(0,0,297,22,'F');
+    doc.setTextColor(255,255,255); doc.setFontSize(8);
+    doc.text('Direccion Estadal de Salud Integral para Personas con Discapacidad',148,8,{align:'center'});
+    doc.setFontSize(11); doc.text('REGISTRO PcD CLASIFICADAS Y CALIFICADAS 2026',148,16,{align:'center'});
+    doc.setTextColor(0,0,0); doc.setFontSize(7);
+    doc.text('Total: '+data.length+' personas | '+new Date().toLocaleString('es-VE'),287,26,{align:'right'});
+    doc.autoTable({startY:29,
+      head:[['N','Nombre','Edad','Sexo','Cedula','Discapacidad','%','Comunidad','Parroquia']],
+      body:data.map(function(r,i){return [i+1,r.nombre||'-',r.edad||'-',r.sexo||'-',r.cedula||'-',r.discapacidad||'-',r.porcentaje||'-',r.comunidad||'-',r.parroquia||'-'];}),
+      theme:'grid',
+      headStyles:{fillColor:[192,38,211],textColor:255,fontSize:8,fontStyle:'bold'},
+      bodyStyles:{fontSize:7,cellPadding:2},
+      alternateRowStyles:{fillColor:[253,244,255]},
+      margin:{left:6,right:6}});
+    doc.save('clasificados_2026.pdf');
+  }
+
+  function openGoogleForm(){
+    var data = DB.clasificados || [];
+    var last = data[data.length-1];
+    if(last){
+      var lineas = [
+        'Nombre: '+(last.nombre||''),
+        'Cedula: '+(last.cedula||''),
+        'Edad: '+(last.edad||''),
+        'Sexo: '+(last.sexo||''),
+        'Discapacidad: '+(last.discapacidad||''),
+        'Parroquia: '+(last.parroquia||''),
+        'Comunidad: '+(last.comunidad||'')
+      ];
+      try{ navigator.clipboard.writeText(lineas.join('\n')); showToast('Datos copiados al portapapeles'); }
+      catch(e){}
+    }
+    window.open(GFORM_URL, '_blank');
+  }
+
+  // Hook into existing saveRecord so the modal save button works for this form too
+  var _origSave = null;
+  function hookSave(){
+    if(typeof saveRecord !== 'undefined' && !_origSave){
+      _origSave = saveRecord;
+      window.saveRecord = function(){
+        if(document.getElementById('cf-nombre')) save();
+        else _origSave();
+      };
+    }
+  }
+
+  // Hook into switchView
+  var _origSwitch = null;
+  function hookSwitch(){
+    if(typeof switchView !== 'undefined' && !_origSwitch){
+      _origSwitch = switchView;
+      window.switchView = function(view){
+        _origSwitch(view);
+        if(view === 'clasificados'){
+          renderTable();
+          document.querySelectorAll('.ni[data-view]').forEach(function(el){
+            el.classList.toggle('active', el.dataset.view === 'clasificados');
+          });
+          var tt = document.getElementById('t-title');
+          var ts = document.getElementById('t-sub');
+          if(tt) tt.textContent = 'Clasificados y Calificados';
+          if(ts) ts.textContent = 'Registro individual de PcD 2026';
+        }
+      };
+    }
+  }
+
+  // Expose globals via window
+  window._clasEdit = openEdit;
+  window._clasDel  = del;
+
+  // Wire up buttons using event listeners (no inline onclick needed)
+  function wireButtons(){
+    var btnAdd = document.getElementById('btn-clas-add');
+    if(btnAdd) btnAdd.addEventListener('click', openAdd);
+    var btnPdf = document.getElementById('btn-clas-pdf');
+    if(btnPdf) btnPdf.addEventListener('click', exportPDF);
+    var btnForm = document.getElementById('btn-gform');
+    if(btnForm) btnForm.addEventListener('click', openGoogleForm);
+    var srch = document.getElementById('clas-srch');
+    if(srch) srch.addEventListener('input', renderTable);
+    var navClas = document.getElementById('nav-clas');
+    if(navClas) navClas.addEventListener('click', function(){ switchView('clasificados'); });
+  }
+
+  // Init on load
+  window.addEventListener('load', function(){
+    setTimeout(function(){
+      hookSave();
+      hookSwitch();
+      wireButtons();
+      var bdg = document.getElementById('bdg-clas');
+      if(bdg && DB.clasificados) bdg.textContent = DB.clasificados.length;
+    }, 500);
+  });
+
+})();
 </script>
 </body>
 </html>
