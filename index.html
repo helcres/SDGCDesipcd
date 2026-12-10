@@ -8,8 +8,6 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
-
 :root {
   --bg:#f0f2f6;--surface:#ffffff;--surface2:#f4f6f9;--border:#e2e6ed;--border2:#cdd3de;
   --text:#111827;--text2:#4b5563;--text3:#9ca3af;
@@ -318,39 +316,6 @@ table.dt tfoot td{padding:9px 11px;font-weight:600;font-size:11.5px;background:v
 .sb-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:199;}
 .sb-overlay.open{display:block;}
 
-/* ── ESTADISTICA SEMANAL DARK MODE FIX ─────────────────────────────────── */
-[data-theme="dark"] #sem-detail table td,
-[data-theme="dark"] #sem-detail table th {
-  color:var(--text) !important;
-  background-color:var(--surface) !important;
-  border-color:var(--border) !important;
-}
-[data-theme="dark"] #sem-detail table tr:hover td { background-color:var(--surface2) !important; }
-[data-theme="dark"] #sem-detail table input[type="number"] {
-  color:var(--text) !important;
-  background-color:var(--surface2) !important;
-  border-color:var(--border2) !important;
-}
-[data-theme="dark"] #sem-detail [style*="background:#0070C0"],
-[data-theme="dark"] #sem-detail [style*="background: #0070C0"] {
-  background:var(--accent) !important;
-  color:white !important;
-}
-[data-theme="dark"] #sem-detail [style*="background:#BDD7EE"] {
-  background:var(--surface2) !important;
-  color:var(--text) !important;
-}
-[data-theme="dark"] #sem-detail [style*="background:#D9E1F2"] {
-  background:var(--accent-bg) !important;
-  color:var(--accent) !important;
-}
-[data-theme="dark"] #sem-detail [style*="background:white"],
-[data-theme="dark"] #sem-detail [style*="background: white"] {
-  background:var(--surface) !important;
-}
-[data-theme="dark"] #sem-kpis .kpi { color:var(--text) !important; }
-[data-theme="dark"] #sem-kpis .kpi-l { color:var(--text3) !important; }
-
 /* ── RESPONSIVE ────────────────────────────────────────────────────────── */
 @media(max-width:900px){.g2{grid-template-columns:1fr;}.g3{grid-template-columns:1fr;}.kpi-grid{grid-template-columns:repeat(2,1fr);}}
 @media(max-width:768px){
@@ -411,8 +376,7 @@ table.dt tfoot td{padding:9px 11px;font-weight:600;font-size:11.5px;background:v
     </div>
     <nav class="sb-nav">
       <div class="sec-lbl">General</div>
-      <div class="ni" onclick="switchView('semanal')"><span class="ico" style="font-size:9px;font-weight:700;color:#0891b2;background:#0891b222;width:20px;height:20px;border-radius:4px;display:flex;align-items:center;justify-content:center;">SW</span><span class="lbl">Estadistica Semanal</span></div>
-      <div class="ni" id="nav-admin-audit" style="display:none" onclick="showAdminAudit()"><span class="ico" style="font-size:9px;font-weight:700;color:#dc2626;background:#dc262622;width:20px;height:20px;border-radius:4px;display:flex;align-items:center;justify-content:center;">AD</span><span class="lbl">Auditoria Admin</span></div>
+      <div class="ni" id="nav-admin-audit" data-view="admin-audit" style="display:none" onclick="showAdminAudit()"><span class="ico" style="font-size:9px;font-weight:700;color:#dc2626;background:#dc262622;width:20px;height:20px;border-radius:4px;display:flex;align-items:center;justify-content:center;">AD</span><span class="lbl">Auditoria Admin</span></div>
       <div class="ni active" data-view="dashboard" onclick="switchView('dashboard')">
         <span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></span>
         <span class="lbl">Dashboard</span>
@@ -448,6 +412,7 @@ table.dt tfoot td{padding:9px 11px;font-weight:600;font-size:11.5px;background:v
       </button>
       <div class="tb-title"><h2 id="t-title">Dashboard General</h2><p id="t-sub"></p></div>
       <div class="tb-actions">
+        <button class="theme-btn" id="sync-btn" onclick="syncDatabase()" title="Sincronizar datos desde Supabase"><span>&#8635;</span><span>Sincronizar</span></button>
         <button class="theme-btn" onclick="toggleTheme()"><span id="th-ico">🌙</span><span id="th-lbl">Oscuro</span></button>
       </div>
     </header>
@@ -606,18 +571,6 @@ table.dt tfoot td{padding:9px 11px;font-weight:600;font-size:11.5px;background:v
       <!-- CLASIFICADOS Y CALIFICADOS -->
       <div id="v-clasificados" class="view">
         <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:16px" id="clas-kpis"></div>
-        <div class="card" style="margin-bottom:14px;background:var(--surface);border-color:#c026d344">
-          <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
-            <div style="flex:1">
-              <div class="card-t" style="color:#c026d3">Registro via Formulario Google</div>
-              <div class="card-s">Abre el formulario Google con los datos del ultimo registro prellenados. Tambien puedes usar el boton <strong>Form</strong> en cada fila para usar datos especificos.</div>
-            </div>
-            <button class="btn" style="background:#c026d3;color:white" id="btn-gform">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-              Abrir Formulario
-            </button>
-          </div>
-        </div>
         <div class="card">
           <div class="tbl-toolbar" style="margin-bottom:12px">
             <button class="btn btn-primary" id="btn-clas-add" style="background:#c026d3">
@@ -647,28 +600,9 @@ table.dt tfoot td{padding:9px 11px;font-weight:600;font-size:11.5px;background:v
           </div>
         </div>
         <div class="card" style="margin-bottom:12px">
-          <input class="search-inp" id="audit-admin-srch" placeholder="Buscar por usuario, accion, modulo..." oninput="renderAdminAudit()" style="width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text1)">
+          <input class="search-inp" id="audit-admin-srch" placeholder="Buscar por usuario, accion, modulo..." oninput="renderAdminAudit()" style="width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text)">
         </div>
         <div class="card"><div class="tbl-wrap" id="audit-admin-wrap"></div></div>
-      </div>
-      <div id="v-semanal" class="view">
-        <div style="margin-bottom:14px">
-          <div style="font-size:15px;font-weight:700">Estadistica Semanal 2026</div>
-          <div style="font-size:12px;color:var(--text3)">Formulario DGSIPcD — 52 semanas | * = tiene datos</div>
-        </div>
-        <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-bottom:16px" id="sem-kpis"></div>
-        <div class="card" style="margin-bottom:14px">
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-            <select class="sel-ctrl" id="sem-week-sel" onchange="window._semWeekChange()" style="min-width:240px"><option value="">-- Selecciona semana --</option></select>
-            <input class="search-inp" id="sem-search" placeholder="Buscar semana..." oninput="window._semSearch()" style="max-width:170px;padding:8px 12px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text1)">
-            <button class="btn btn-secondary" onclick="window._semExport()">Exportar Excel</button>
-            <button class="btn" style="background:#0070C0;color:white;gap:6px" onclick="window._semDashboard()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg> Consolidado Anual</button>
-          </div>
-        </div>
-        <div class="card">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:8px"><div class="card-t" style="margin:0">Vista del formulario semanal</div><button class="btn btn-secondary btn-sm" onclick="window._semExport()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Exportar Excel (semana)</button></div>
-          <div class="tbl-wrap" style="margin-top:10px" id="sem-detail"><p style="padding:24px;color:var(--text3)">Selecciona una semana</p></div>
-        </div>
       </div>
     </main>
   </div>
@@ -726,15 +660,33 @@ var _MK=["sesiones","talleres","consultas","jornadas","visitas","actividades","j
 var _done=0;
 function _norm(rows){return(rows||[]).map(function(r){var c={};Object.keys(r).forEach(function(k){if(r[k]===null||r[k]===undefined){c[k]=_NF.indexOf(k)>=0?0:"";}else if(_NF.indexOf(k)>=0){c[k]=Number(r[k])||0;}else if(k==="fecha"&&r[k]){c[k]=String(r[k]).slice(0,10);}else{c[k]=r[k];}});return c;});}
 function cargarTodosLosModulos(onComplete){
-  _done=0; _MK.forEach(function(k){DB[k]=[];});
+  _done=0; var _errs=0; _MK.forEach(function(k){DB[k]=[];});
   setDbStatus(false,"Cargando..."); showLoadingOverlay(true);
+  function _finishOne(){
+    _done++;
+    if(_done===_MK.length){
+      if(_errs>0) setDbStatus(false,"Error en "+_errs+" tabla(s)");
+      else setDbStatus(true,"Conectada");
+      showLoadingOverlay(false);
+      updateBadges();
+      if(onComplete)onComplete();
+    }
+  }
   _MK.forEach(function(key){
-    if(!supa){_done++;if(_done===_MK.length){setDbStatus(false,"Sin conexion");showLoadingOverlay(false);if(onComplete)onComplete();}return;}
+    if(!supa){_errs++;_finishOne();return;}
     supa.from(key).select("*").order("id",{ascending:true}).then(function(res){
-      if(!res.error&&res.data){DB[key]=_norm(res.data);
-        if(DB[key].length>0)NEXT_ID[key]=Math.max.apply(null,DB[key].map(function(r){return r.id||0;}))+1;}
-      _done++;
-      if(_done===_MK.length){setDbStatus(true,"Conectada");showLoadingOverlay(false);updateBadges();if(onComplete)onComplete();}
+      if(!res.error&&res.data){
+        DB[key]=_norm(res.data);
+        if(DB[key].length>0)NEXT_ID[key]=Math.max.apply(null,DB[key].map(function(r){return r.id||0;}))+1;
+      } else if(res.error){
+        _errs++;
+        console.error("[DB] Error cargando "+key+":",res.error.message);
+      }
+      _finishOne();
+    }).catch(function(err){
+      _errs++;
+      console.error("[DB] Excepcion cargando "+key+":",err);
+      _finishOne();
     });
   });
 }
@@ -743,22 +695,12 @@ function actualizarRegistro(key,id,rec,cb){if(!supa){cb(false,"Sin conexion");re
 function eliminarRegistro(key,id,cb){if(!supa){cb(false,"Sin conexion");return;}supa.from(key).delete().eq("id",id).then(function(res){if(res.error)cb(false,res.error.message);else cb(true,null);});}
 </script>
 
+<script src="sistema_licencias.js"></script>
 <script>
-// ═══════════════════════════════════════════════════════════════
-// ARCHIVO DE LICENCIAS — sistema_licencias.js
-// Modifica este archivo para gestionar los accesos al sistema.
-// Copia ambos archivos (HTML + JS) en la misma carpeta.
-// ═══════════════════════════════════════════════════════════════
-
-window.USERS = {
-  '14253': 'Manuel Aumaitre',
-  '67890': 'Benis Guzman',
-  '11111': 'Anais Vasquez'
-};
-
-// Las licencias validas se generan automaticamente desde USERS
-window.LICENSES = Object.keys(window.USERS);
-
+if(!window.USERS||!window.LICENSES){
+  window.USERS={'14253':'Manuel Aumaitre','67890':'Benis Guzman','11111':'Anais Vasquez'};
+  window.LICENSES=Object.keys(window.USERS);
+}
 </script>
 <script>
 
@@ -991,7 +933,6 @@ var MODULES = [
    fields:[{k:'personas',l:'Personas atendidas',t:'number',req:true},{k:'calificadas',l:'Calificadas',t:'number'},{k:'f',l:'Femenino',t:'number',req:true},{k:'m',l:'Masculino',t:'number',req:true},{k:'comunidad',l:'Comunidad',t:'text'},{k:'direccion',l:'Direccion',t:'text',full:true},{k:'parroquia',l:'Parroquia',t:'text',req:true,full:true},{k:'fecha',l:'Fecha',t:'date',req:true}],
    row:function(r,i){return [i+1,r.personas||0,r.calificadas||0,r.f||0,r.m||0,r.comunidad||'-',r.direccion||'-',r.parroquia||'-',fd(r.fecha)];},
    sum:function(d){return ['TOTAL',sv(d,'personas'),sv(d,'calificadas'),sv(d,'f'),sv(d,'m'),'','','',''];},locKey:'direccion'},
-  ,
   {key:'amor',label:'Plan de Amor en Accion',ico:'PA',color:'#e11d48',
    cols:['N','Atendidas','Calificadas','F','M','Comunidad','Direccion','Parroquia','Fecha','Cantidad'],
    fields:[{k:'personas',l:'Personas atendidas',t:'number',req:true},{k:'calificadas',l:'Calificadas',t:'number'},{k:'f',l:'Femenino',t:'number',req:true},{k:'m',l:'Masculino',t:'number',req:true},{k:'comunidad',l:'Comunidad',t:'text'},{k:'direccion',l:'Direccion',t:'text',full:true},{k:'parroquia',l:'Parroquia',t:'text',req:true,full:true},{k:'fecha',l:'Fecha',t:'date',req:true},{k:'cantidad',l:'Cantidad',t:'number'}],
@@ -1007,6 +948,7 @@ var statsDateFrom      = '';
 var statsDateTo        = '';
 var editingId          = null;
 var pendingDeleteId    = null;
+var pendingDeleteModule = null;
 var sidebarOpen        = false;
 var charts             = {};
 
@@ -1111,7 +1053,8 @@ function renderDashboard(){
     {l:'Sesiones educativas',v:sv(DB.sesiones,'personas').toLocaleString('es-VE'),sub:DB.sesiones.length+' sesiones',c:'#059669'},
     {l:'Medicamentos entregados',v:totMed.toLocaleString('es-VE'),sub:'Jornadas de salud',c:'#d97706'},
     {l:'Talleres de formacion',v:sv(DB.talleres,'personas').toLocaleString('es-VE'),sub:DB.talleres.length+' talleres',c:'#7c3aed'},
-    {l:'Jornadas de salud',v:sv(DB.jornadas,'personas').toLocaleString('es-VE'),sub:DB.jornadas.length+' jornadas',c:'#dc2626'}
+    {l:'Jornadas de salud',v:sv(DB.jornadas,'personas').toLocaleString('es-VE'),sub:DB.jornadas.length+' jornadas',c:'#dc2626'},
+    {l:'Clasificados PcD',v:(DB.clasificados||[]).length.toLocaleString('es-VE'),sub:'Registros individuales',c:'#c026d3'}
   ].map(function(k){return '<div class="kpi" style="border-left-color:'+k.c+'"><div class="kpi-l">'+k.l+'</div><div class="kpi-v" style="color:'+k.c+'">'+k.v+'</div><div class="kpi-s">'+k.sub+'</div></div>';}).join('');
   setSexo('dash',totF,totM);
   var mods=MODULES.map(function(m){return{l:m.label.split(' ')[0],p:sv(DB[m.key],'personas')};});
@@ -1179,40 +1122,10 @@ function exportDashboardPDF(){
       footStyles:{fillColor:[30,111,191],textColor:255,fontStyle:'bold',fontSize:9},
       margin:{left:10,right:10}
     });
-    // ── Página 2: Estadística Semanal (Consolidado Anual) ──────────────────
-    var semCON = window._semCON || {};
-    var semKPIs = [
-      {row:181, label:'Total General Atenciones PcD'},
-      {row:156, label:'Total Sala de Rehabilitacion'},
-      {row:174, label:'Beneficiados Salud va a la Escuela'},
-      {row:29,  label:'Total Clasificacion y Calificacion'},
-      {row:65,  label:'Fisiatria - Personas Atendidas'},
-      {row:79,  label:'Gimnasio Rehabilitacion - Personas Atendidas'},
-      {row:82,  label:'Terapia Ocupacional - Personas Atendidas'},
-      {row:131, label:'Programa Mental - Personas Atendidas'},
-      {row:137, label:'Programa Neuromusculoesqueletico - Personas Atendidas'}
-    ];
-    var semRows = semKPIs.map(function(k){
-      var d = semCON[String(k.row)] || [];
-      var totF = d[14]||0, totM = d[15]||0;
-      return [''+k.label, ''+(totF+totM).toLocaleString('es-VE'), ''+totF.toLocaleString('es-VE'), ''+totM.toLocaleString('es-VE')];
-    });
-    doc.addPage();
-    doc.setFillColor(30,111,191); doc.rect(0,0,297,22,'F');
-    doc.setTextColor(255,255,255); doc.setFontSize(8);
-    doc.text('Direccion Estadal de Salud Integral para Personas con Discapacidad',148,8,{align:'center'});
-    doc.setFontSize(12); doc.text('ESTADISTICA SEMANAL — CONSOLIDADO ANUAL 2026',148,16,{align:'center'});
-    doc.setTextColor(0,0,0);
-    doc.autoTable({
-      startY:29,
-      head:[['Indicador','Total','Femenino','Masculino']],
-      body:semRows,
-      theme:'grid',
-      headStyles:{fillColor:[30,111,191],textColor:255,fontSize:9,fontStyle:'bold'},
-      bodyStyles:{fontSize:8,cellPadding:3},
-      alternateRowStyles:{fillColor:[232,241,251]},
-      margin:{left:10,right:10}
-    });
+    var finalY=(doc.lastAutoTable&&doc.lastAutoTable.finalY)?doc.lastAutoTable.finalY:140;
+    doc.setFontSize(8.5);
+    doc.setTextColor(60,60,60);
+    doc.text('Registros individuales (Clasificados y Calificados): '+((DB.clasificados||[]).length)+' personas',10,finalY+8);
     doc.save('consolidado_desipcd_2026.pdf');
     if(typeof showToast!=='undefined') showToast('PDF generado correctamente');
   }catch(e){
@@ -1286,7 +1199,15 @@ function statsDelete(id){
 function statsExportPDF(){
   var savedModule=currentModule;
   currentModule=currentStatsModule;
-  exportPDF();
+  var data=filterRange(DB[currentStatsModule]||[],statsDateFrom,statsDateTo);
+  var statsFilter=(document.getElementById('stats-srch')||{}).value||'';
+  if(statsFilter){
+    data=data.filter(function(r){return Object.values(r).join(' ').toLowerCase().indexOf(statsFilter.toLowerCase())>=0;});
+  }
+  var parts=[];
+  if(statsDateFrom||statsDateTo) parts.push('Rango: '+(statsDateFrom?fd(statsDateFrom):'inicio')+' al '+(statsDateTo?fd(statsDateTo):'hoy'));
+  if(statsFilter) parts.push('Busqueda: "'+statsFilter+'"');
+  exportPDF(data, parts.join(' | '));
   currentModule=savedModule;
 }
 
@@ -1301,7 +1222,7 @@ function renderAdminAudit(){
   if(!logs.length){el.innerHTML='<p style="text-align:center;padding:32px;color:var(--text3)">Sin registros</p>';return;}
   var th='<thead><tr><th>Fecha/Hora</th><th>Usuario</th><th>Accion</th><th>Modulo</th><th>Detalle</th></tr></thead>';
   var tb='<tbody>'+logs.map(function(l){
-    var col=l.a==='LOGIN'?'var(--success)':l.a==='LOGOUT'?'var(--text3)':l.a==='ELIMINAR'?'var(--danger)':'var(--primary)';
+    var col=l.a==='LOGIN'?'var(--success)':l.a==='LOGOUT'?'var(--text3)':l.a==='ELIMINAR'?'var(--danger)':'var(--accent)';
     return '<tr><td style="font-size:11px;white-space:nowrap">'+esc(l.t)+'</td>'
       +'<td><strong>'+esc(l.u)+'</strong></td>'
       +'<td><span style="padding:2px 8px;border-radius:20px;font-size:11px;background:'+col+'22;color:'+col+'">'+esc(l.a)+'</span></td>'
@@ -1312,9 +1233,16 @@ function renderAdminAudit(){
 }
 function auditExportTXT(){
   if(!isAdmin())return;
-  var logs=window._auditLog||auditData;
+  var logs=(window._auditLog&&window._auditLog.length)?window._auditLog:AUDIT_LOG;
   var lines=['=== AUDITORIA DESIPcD 2026 ===','Exportado: '+new Date().toLocaleString('es-VE'),'Total: '+logs.length,''];
-  logs.forEach(function(l){lines.push('['+l.t+'] '+l.u+' | '+l.a+' | '+l.m+' | '+l.d);});
+  logs.forEach(function(l){
+    var ts=l.ts||l.t||'';
+    var u=l.user||l.u||'-';
+    var a=l.action||l.a||'-';
+    var m=l.module||l.m||'-';
+    var d=l.detail||l.d||'-';
+    lines.push('['+ts+'] '+u+' | '+a+' | '+m+' | '+d);
+  });
   var a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}));
   a.download='auditoria_'+new Date().toISOString().slice(0,10)+'.txt';a.click();
@@ -1411,6 +1339,7 @@ function openEdit(id){
 }
 
 function renderForm(mod,rec){
+  var hasPFM=mod.fields.some(function(f){return f.k==='personas';}) && mod.fields.some(function(f){return f.k==='f';}) && mod.fields.some(function(f){return f.k==='m';});
   var html='<div class="fg">';
   for(var i=0;i<mod.fields.length;i++){
     var f=mod.fields[i];
@@ -1420,16 +1349,42 @@ function renderForm(mod,rec){
     }
     var val=String(rawVal);
     var cls=f.full?' full':'';
+    var extraOnInput=(hasPFM&&(f.k==='personas'||f.k==='f'||f.k==='m'))?' oninput="updateFMHint()"':'';
     html+='<div class="fg-group'+cls+'"><label class="fg-lbl">'+esc(f.l)+(f.req?'<span class="req">*</span>':'')+'</label>';
     if(f.t==='text'){
       html+='<input class="fg-ctrl" type="text" id="fld-'+f.k+'" value="'+esc(val)+'" placeholder="'+esc(f.l)+'"'+(f.req?' required':'')+' oninput="this.value=this.value.toUpperCase()">';
     } else {
-      html+='<input class="fg-ctrl" type="'+f.t+'" id="fld-'+f.k+'" value="'+esc(val)+'" placeholder="'+esc(f.l)+'"'+(f.req?' required':'')+(f.t==='number'?' min="0"':'')+' >';
+      html+='<input class="fg-ctrl" type="'+f.t+'" id="fld-'+f.k+'" value="'+esc(val)+'" placeholder="'+esc(f.l)+'"'+(f.req?' required':'')+(f.t==='number'?' min="0"':'')+extraOnInput+' >';
     }
     html+='</div>';
   }
+  if(hasPFM){
+    html+='<div id="fm-hint" style="grid-column:1/-1;font-size:11.5px;color:var(--text2);background:var(--surface2);padding:7px 10px;border-radius:var(--rs);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"></div>';
+  }
   html+='</div>';
   document.getElementById('m-body').innerHTML=html;
+  if(hasPFM) updateFMHint();
+}
+
+function updateFMHint(){
+  var hint=document.getElementById('fm-hint'); if(!hint) return;
+  var ep=document.getElementById('fld-personas'),ef=document.getElementById('fld-f'),em=document.getElementById('fld-m');
+  if(!ep||!ef||!em) return;
+  var p=Number(ep.value)||0, f=Number(ef.value)||0, m=Number(em.value)||0, sum=f+m;
+  if(sum>0 && p!==sum){
+    hint.style.color='var(--warn)';
+    hint.innerHTML='<span>Suma F + M = <strong>'+sum+'</strong> (Personas: <strong>'+p+'</strong>)</span><button type="button" class="btn btn-secondary btn-sm" onclick="applyFMTotal()">Igualar Personas = '+sum+'</button>';
+  } else {
+    hint.style.color='var(--text3)';
+    hint.innerHTML='<span>Suma F + M: <strong>'+sum+'</strong></span>';
+  }
+}
+
+function applyFMTotal(){
+  var ep=document.getElementById('fld-personas'),ef=document.getElementById('fld-f'),em=document.getElementById('fld-m');
+  if(!ep||!ef||!em) return;
+  ep.value=(Number(ef.value)||0)+(Number(em.value)||0);
+  updateFMHint();
 }
 
 function closeModal(){
@@ -1438,8 +1393,6 @@ function closeModal(){
 }
 
 function saveRecord(){
-  if(window._semModalActive){ if(window._semApplyEdit) window._semApplyEdit(); return; }
-
   var mod=MODULES.find(function(m){return m.key===currentModule;});
   var isEdit=(editingId!==null);
   var rec={};
@@ -1465,7 +1418,7 @@ function saveRecord(){
     actualizarRegistro(currentModule,editingId,rec,function(ok,err){
       if(!ok){ showToast('Error: '+(err||'?'),'err'); return; }
       for(var j=0;j<DB[currentModule].length;j++){
-        if(DB[currentModule][j].id===editingId){rec.id=editingId;DB[currentModule][j]=rec;break;}
+        if(DB[currentModule][j].id===editingId){rec.id=editingId;DB[currentModule][j]=Object.assign({},DB[currentModule][j],rec);break;}
       }
       logAudit('EDITAR',mod.label,'Registro #'+editingId);
       showToast('Registro #'+editingId+' actualizado');
@@ -1490,17 +1443,37 @@ function saveRecord(){
 }
 
 // ── ELIMINAR ──────────────────────────────────────────────────────────────────
-function confirmDelete(id){ pendingDeleteId=id; document.getElementById('conf').classList.add('open'); dbg('confirmDelete id='+id); }
-function cancelDelete()   { pendingDeleteId=null; document.getElementById('conf').classList.remove('open'); }
+function confirmDelete(id, modKey){
+  pendingDeleteId=id;
+  pendingDeleteModule=modKey||currentModule;
+  document.getElementById('conf').classList.add('open');
+  dbg('confirmDelete id='+id+' mod='+pendingDeleteModule);
+}
+function cancelDelete(){ pendingDeleteId=null; pendingDeleteModule=null; document.getElementById('conf').classList.remove('open'); }
 function executeDelete(){
   if(pendingDeleteId===null) return;
-  var mod=MODULES.find(function(m){return m.key===currentModule;});
   var delId=pendingDeleteId;
+  var delModKey=pendingDeleteModule||currentModule;
   cancelDelete();
+  if(delModKey==='clasificados'){
+    showToast('Eliminando...');
+    eliminarRegistro('clasificados',delId,function(ok,err){
+      if(!ok){ showToast('Error: '+(err||'?'),'err'); return; }
+      DB.clasificados=(DB.clasificados||[]).filter(function(r){return r.id!==delId;});
+      logAudit('ELIMINAR','Clasificados','#'+delId);
+      showToast('Registro #'+delId+' eliminado');
+      if(window._clasRender) window._clasRender();
+      updateBadges();
+      if(currentView==='dashboard') renderDashboard();
+    });
+    return;
+  }
+  var mod=MODULES.find(function(m){return m.key===delModKey;});
+  if(!mod){ showToast('Modulo no encontrado','err'); return; }
   showToast('Eliminando...');
-  eliminarRegistro(currentModule,delId,function(ok,err){
+  eliminarRegistro(delModKey,delId,function(ok,err){
     if(!ok){ showToast('Error: '+(err||'?'),'err'); return; }
-    DB[currentModule]=(DB[currentModule]||[]).filter(function(r){return r.id!==delId;});
+    DB[delModKey]=(DB[delModKey]||[]).filter(function(r){return r.id!==delId;});
     logAudit('ELIMINAR',mod.label,'Registro #'+delId);
     showToast('Registro #'+delId+' eliminado');
     renderTable(document.getElementById('srch').value);
@@ -1521,20 +1494,34 @@ function renderAudit(){
 }
 
 // ── PDF ───────────────────────────────────────────────────────────────────────
-function exportPDF(){
+function exportPDF(customData, subtitle){
   var mod=MODULES.find(function(m){return m.key===currentModule;});
-  var data=DB[currentModule]||[];
+  var data=Array.isArray(customData)?customData:(DB[currentModule]||[]);
   var doc=new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
   doc.setFillColor(30,111,191); doc.rect(0,0,297,22,'F');
   doc.setTextColor(255,255,255); doc.setFontSize(8);
   doc.text('Direccion Estadal de Salud Integral para Personas con Discapacidad',148,8,{align:'center'});
   doc.setFontSize(11); doc.text(mod.label.toUpperCase(),148,16,{align:'center'});
   doc.setTextColor(0,0,0); doc.setFontSize(7);
+  if(subtitle) doc.text(subtitle,8,26);
   doc.text('Generado: '+new Date().toLocaleString('es-VE')+' | Usuario: '+currentUserName,287,26,{align:'right'});
   doc.autoTable({startY:29,head:[mod.cols],body:data.map(function(r,i){return mod.row(r,i).map(function(c){return String(c);});}),foot:[mod.sum(data).map(function(c){return String(c);})],
     theme:'grid',headStyles:{fillColor:[30,111,191],textColor:255,fontSize:8,fontStyle:'bold'},bodyStyles:{fontSize:7,cellPadding:2},
     alternateRowStyles:{fillColor:[232,241,251]},footStyles:{fillColor:[30,111,191],textColor:255,fontStyle:'bold',fontSize:8},margin:{left:8,right:8}});
   doc.save(currentModule+'_2026.pdf');
+}
+
+function syncDatabase(){
+  showToast('Sincronizando con Supabase...');
+  cargarTodosLosModulos(function(){
+    if(currentView==='dashboard') renderDashboard();
+    else if(currentView==='stats') renderStats(currentStatsModule,statsDateFrom,statsDateTo);
+    else if(currentView==='gestion') renderTable((document.getElementById('srch')||{}).value||'');
+    else if(currentView==='clasificados'&&window._clasRender) window._clasRender();
+    else if(currentView==='audit') renderAudit();
+    else if(currentView==='admin-audit') renderAdminAudit();
+    showToast('Datos actualizados');
+  });
 }
 
 // ── DEBUG PANEL ───────────────────────────────────────────────────────────────
@@ -1582,7 +1569,9 @@ function switchView(view){
     dashboard:['Dashboard General','Resumen estadistico de todos los programas 2026'],
     stats:['Estadisticas por Modulo','Analisis detallado — selecciona modulo y rango de fechas'],
     gestion:['Gestion de Datos','Insertar, editar y eliminar registros'],
-    audit:['Registro de Auditoria','Historial de accesos y modificaciones']
+    audit:['Registro de Auditoria','Historial de accesos y modificaciones'],
+    'admin-audit':['Auditoria Admin','Actividad de todos los usuarios (solo administrador)'],
+    clasificados:['Clasificados y Calificados','Registro individual de PcD 2026']
   };
   var t=titles[view]||['',''];
   var tt=document.getElementById('t-title'); if(tt) tt.textContent=t[0];
@@ -1591,7 +1580,6 @@ function switchView(view){
   if(view==='stats') renderStats(currentStatsModule,statsDateFrom,statsDateTo);
   if(view==='gestion') renderTable('');
   if(view==='audit') renderAudit();
-  if(view==='semanal' && window._semInit) window._semInit();
   if(view==='admin-audit') renderAdminAudit();
   closeSidebar();
   dbg('switchView: '+view);
@@ -1624,6 +1612,7 @@ window.addEventListener('load',function(){
   document.documentElement.setAttribute('data-theme',savedTheme);
   var isDk=savedTheme==='dark';
   document.getElementById('th-lbl').textContent=isDk?'Claro':'Oscuro';
+  var ti=document.getElementById('th-ico'); if(ti) ti.textContent=isDk?'☀️':'🌙';
 
   var cd=document.getElementById('cur-date');
   if(cd) cd.textContent=new Date().toLocaleDateString('es-VE',{weekday:'short',year:'numeric',month:'long',day:'numeric'});
@@ -1693,7 +1682,6 @@ window.addEventListener('load',function(){
 <script>
 (function(){
   var _editId = null;
-  var GFORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSf2gICzrzieNliFVXUjEpmxSbVtHrHQDSuxCKwATrj3-jkLag/viewform';
 
   function esc2(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
@@ -1769,6 +1757,19 @@ window.addEventListener('load',function(){
     renderKPIs();
   }
 
+  function calcAge(dateStr){
+    if(!dateStr) return '';
+    var parts = String(dateStr).split('-');
+    if(parts.length !== 3) return '';
+    var y = parseInt(parts[0],10), m = parseInt(parts[1],10)-1, d = parseInt(parts[2],10);
+    if(isNaN(y)||isNaN(m)||isNaN(d)) return '';
+    var today = new Date();
+    var age = today.getFullYear() - y;
+    var md = today.getMonth() - m;
+    if(md < 0 || (md === 0 && today.getDate() < d)) age--;
+    return (age >= 0 && age <= 130) ? age : '';
+  }
+
   function buildForm(rec){
     var r = rec || {};
     function row(id, lbl, val, type, req, full){
@@ -1780,14 +1781,22 @@ window.addEventListener('load',function(){
         inp = '<div style="position:relative">'
             + '<input class="fg-ctrl" type="number" id="cf-' + id + '" min="0" max="100"'
             + ' value="' + esc2(pval) + '" style="padding-right:30px"'
-            + ' oninput="this.value=Math.min(100,Math.max(0,parseInt(this.value)||0))"'
+            + ' oninput="if(this.value!==\'\'){this.value=Math.min(100,Math.max(0,parseInt(this.value,10)||0));}"'
             + ' placeholder="0">'
             + '<span style="position:absolute;right:10px;top:50%;transform:translateY(-50%);font-weight:600;color:var(--text2)">%</span>'
             + '</div>';
+      } else if(type === 'sexo'){
+        var sv = String(val).toUpperCase();
+        inp = '<select class="fg-ctrl" id="cf-' + id + '" required>'
+            + '<option value="">-- Seleccionar --</option>'
+            + '<option value="F"' + (sv==='F'?' selected':'') + '>F - Femenino</option>'
+            + '<option value="M"' + (sv==='M'?' selected':'') + '>M - Masculino</option>'
+            + '</select>';
       } else {
         inp = '<input class="fg-ctrl" type="' + (type||'text') + '" id="cf-' + id + '"'
             + ' value="' + esc2(String(val)) + '"'
             + (type === 'text' ? ' oninput="this.value=this.value.toUpperCase()"' : '')
+            + (id === 'fecha' ? ' onchange="window._clasAgeSync(this.value)"' : '')
             + (req ? ' required' : '')
             + (type === 'number' ? ' min="0"' : '') + '>';
       }
@@ -1796,15 +1805,15 @@ window.addEventListener('load',function(){
     return '<div class="fg">'
       + row('nombre',      'Nombres y Apellidos',     r.nombre,      'text',   true,  true)
       + row('cedula',      'Cedula / Documento',      r.cedula,      'text',   true)
+      + row('fecha',       'Fecha de Nacimiento',     r.fecha,       'date')
       + row('edad',        'Edad',                    r.edad,        'number', true)
-      + row('sexo',        'Sexo (M / F)',             r.sexo,        'text',   true)
+      + row('sexo',        'Sexo (M / F)',             r.sexo,        'sexo',   true)
       + row('discapacidad','Tipo de Discapacidad',    r.discapacidad,'text',   true,  true)
       + row('porcentaje',  'Porcentaje Discapacidad', r.porcentaje,  'porc')
       + row('telefono',    'Telefono',                r.telefono,    'text')
       + row('direccion',   'Direccion',               r.direccion,   'text',   false, true)
       + row('comunidad',   'Comunidad',               r.comunidad,   'text')
-      + row('parroquia',   'Parroquia',               r.parroquia,   'text',   true,  true)
-      + row('fecha',       'Fecha de Nacimiento',     r.fecha,       'date')
+      + row('parroquia',   'Parroquia',               r.parroquia,   'text',   true)
       + '</div>';
   }
 
@@ -1851,11 +1860,12 @@ window.addEventListener('load',function(){
     closeModal();
     showToast('Guardando...');
     if(_editId !== null){
-      actualizarRegistro('clasificados', _editId, rec, function(ok, err){
+      var editTargetId = _editId;
+      actualizarRegistro('clasificados', editTargetId, rec, function(ok, err){
         if(!ok){ showToast('Error: '+(err||'?'),'err'); return; }
-        var idx = (DB.clasificados||[]).findIndex(function(r){ return r.id === _editId; });
-        if(idx >= 0){ rec.id = _editId; DB.clasificados[idx] = rec; }
-        logAudit('EDITAR','Clasificados','#'+_editId);
+        var idx = (DB.clasificados||[]).findIndex(function(r){ return r.id === editTargetId; });
+        if(idx >= 0){ rec.id = editTargetId; DB.clasificados[idx] = Object.assign({}, DB.clasificados[idx], rec); }
+        logAudit('EDITAR','Clasificados','#'+editTargetId);
         showToast('Registro actualizado');
         renderTable();
       });
@@ -1870,14 +1880,13 @@ window.addEventListener('load',function(){
         logAudit('AGREGAR','Clasificados','#'+newRec.id);
         showToast('Registro agregado');
         renderTable();
+        if(currentView==='dashboard') renderDashboard();
       });
     }
   }
 
   function del(id){
-    pendingDeleteId = id;
-    currentModule  = 'clasificados';
-    document.getElementById('conf').classList.add('open');
+    confirmDelete(id, 'clasificados');
   }
 
   function exportPDF(){
@@ -1899,73 +1908,6 @@ window.addEventListener('load',function(){
       margin:{left:6,right:6}});
     doc.save('clasificados_2026.pdf');
   }
-
-  // ── ENTRY IDs de la pagina 1 del formulario Google ──────────────────
-  // Para obtenerlos: abre el formulario, Ctrl+U (fuente), busca "entry."
-  // Reemplaza los valores XXXXXXX con los numeros reales cuando los tengas
-  var GFORM_ENTRIES = {
-    nombres:     'ENTRY_NOMBRES',      // Nombres y Apellidos
-    cedula:      'ENTRY_CEDULA',       // Cedula de Identidad
-    fecha_nac:   'ENTRY_FECHA_NAC',    // Fecha de Nacimiento (formato DD/MM/AAAA)
-    edad:        'ENTRY_EDAD',         // Edad
-    sexo:        'ENTRY_SEXO',         // Sexo
-    estado_civil:'ENTRY_ESTADO_CIVIL', // Estado Civil
-    estado:      'ENTRY_ESTADO',       // Estado
-    municipio:   'ENTRY_MUNICIPIO',    // Municipio
-    parroquia:   'ENTRY_PARROQUIA'     // Parroquia
-  };
-
-  // Convierte fecha YYYY-MM-DD a DD/MM/AAAA que espera Google Forms
-  function fmtFecha(f){
-    if(!f) return '';
-    var p = String(f).split('-');
-    if(p.length === 3) return p[2]+'/'+p[1]+'/'+p[0];
-    return f;
-  }
-
-  // Construye URL de prefill con los datos del registro seleccionado
-  function buildPrefillURL(rec){
-    var e = GFORM_ENTRIES;
-    var base = GFORM_URL + '?usp=pp_url';
-    var params = [];
-
-    // Solo agrega si el entry ID ya fue configurado (no empieza con ENTRY_)
-    function add(entryKey, val){
-      var id = e[entryKey];
-      if(id && id.indexOf('ENTRY_') === -1 && val){
-        params.push('entry.' + id + '=' + encodeURIComponent(String(val)));
-      }
-    }
-
-    add('nombres',     rec.nombre   || '');
-    add('cedula',      rec.cedula   || '');
-    add('fecha_nac',   fmtFecha(rec.fecha));
-    add('edad',        rec.edad     || '');
-    add('sexo',        rec.sexo === 'M' ? 'Masculino' : rec.sexo === 'F' ? 'Femenino' : '');
-    add('estado',      'DELTA AMACURO');
-    add('municipio',   'TUCUPITA');
-    add('parroquia',   rec.parroquia || '');
-
-    return params.length ? base + '&' + params.join('&') : base;
-  }
-
-  function openGoogleForm(){
-    var data = DB.clasificados || [];
-    // Abrir formulario con datos del ultimo registro si existe
-    var last = data.length ? data[data.length-1] : null;
-    var url  = last ? buildPrefillURL(last) : GFORM_URL;
-
-    // Informar al usuario
-    var hasRealEntries = Object.values(GFORM_ENTRIES).some(function(v){ return v.indexOf('ENTRY_') === -1; });
-    if(hasRealEntries){
-      showToast('Abriendo formulario con datos prellenados');
-    } else {
-      showToast('IDs del formulario pendientes - abre sin prefill');
-    }
-    window.open(url, '_blank');
-  }
-
-  // Abrir formulario con un registro especifico (desde la tabla)
 
   // Hook into existing saveRecord so the modal save button works for this form too
   var _origSave = null;
@@ -2001,8 +1943,14 @@ window.addEventListener('load',function(){
   }
 
   // Expose globals via window
-  window._clasEdit = openEdit;
-  window._clasDel  = del;
+  window._clasEdit   = openEdit;
+  window._clasDel    = del;
+  window._clasRender = renderTable;
+  window._clasAgeSync = function(val){
+    var age = calcAge(val);
+    var el = document.getElementById('cf-edad');
+    if(el && age !== '') el.value = age;
+  };
 
   // Wire up buttons using event listeners (no inline onclick needed)
   function wireButtons(){
@@ -2010,38 +1958,29 @@ window.addEventListener('load',function(){
     if(btnAdd) btnAdd.addEventListener('click', openAdd);
     var btnPdf = document.getElementById('btn-clas-pdf');
     if(btnPdf) btnPdf.addEventListener('click', exportPDF);
-    var btnForm = document.getElementById('btn-gform');
-    if(btnForm) btnForm.addEventListener('click', openGoogleForm);
     var srch = document.getElementById('clas-srch');
     if(srch) srch.addEventListener('input', renderTable);
     var navClas = document.getElementById('nav-clas');
     if(navClas) navClas.addEventListener('click', function(){ switchView('clasificados'); });
   }
 
-  // Init on load
-  window.addEventListener('load', function(){
-    setTimeout(function(){
-      hookSave();
-      hookSwitch();
-      wireButtons();
-      // Badge: mostrar '...' mientras carga, luego el valor real
-      var bdg = document.getElementById('bdg-clas');
-      if(bdg) bdg.textContent = (window.DB && window.DB.clasificados) ? window.DB.clasificados.length : '…';
-    }, 500);
-    // Escuchar cuando updateBadges se llame para refrescar el badge de clasificados también
-    var _origUpdate = window.updateBadges;
-    window.updateBadges = function(){
-      if(_origUpdate) _origUpdate();
-      var bdg = document.getElementById('bdg-clas');
-      if(bdg && window.DB && window.DB.clasificados) bdg.textContent = window.DB.clasificados.length;
-    };
-  });
+  // Init immediately (DOM and main script are already parsed)
+  hookSave();
+  hookSwitch();
+  wireButtons();
+  var _origUpdate = window.updateBadges;
+  window.updateBadges = function(){
+    if(_origUpdate) _origUpdate();
+    var bdg = document.getElementById('bdg-clas');
+    if(bdg && window.DB && window.DB.clasificados) bdg.textContent = window.DB.clasificados.length;
+  };
+  var bdgInit = document.getElementById('bdg-clas');
+  if(bdgInit) bdgInit.textContent = (window.DB && window.DB.clasificados) ? window.DB.clasificados.length : '…';
 
 })();
 </script>
 
 
 
-<script src="semanal.js"></script>
 </body>
 </html>
