@@ -7,12 +7,13 @@ var _SK = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6
 var supa = null;
 
 var _NF = ['id','personas','f','m','calificadas','sin_disc','medicamentos','pcd','cantidad'];
-var _MK = ['sesiones','talleres','consultas','jornadas','visitas','actividades','jornadas_cal','adultos','amor','clasificados'];
+var _MK = ['sesiones','talleres','consultas','jornadas','visitas','actividades','jornadas_cal','adultos','amor','jornadas_sociales','casacoima','clasificados'];
 
 var currentUser         = null;
 var currentUserName     = '';
 var currentUserRole     = 'usuario';
 var currentView         = 'dashboard';
+var currentDashScope    = 'tucupita';
 var currentModule       = 'sesiones';
 var currentStatsModule  = 'sesiones';
 var statsDateFrom       = '';
@@ -108,8 +109,11 @@ function cargarTodosLosModulos(onComplete){
           NEXT_ID[key] = Math.max.apply(null, DB[key].map(function(r){ return r.id || 0; })) + 1;
         }
       } else if(res.error){
-        _errs++;
-        console.error('[DB] Error cargando ' + key + ':', res.error.message);
+        var em = res.error.message || '';
+        if(res.error.code !== 'PGRST205' && res.error.code !== '42P01' && em.indexOf('does not exist') < 0 && em.indexOf('schema cache') < 0){
+          _errs++;
+        }
+        console.warn('[DB] Aviso en ' + key + ':', em);
       }
       _finishOne();
     }).catch(function(err){
@@ -507,38 +511,132 @@ function filterRange(data, from, to){
   });
 }
 
-// ── DASHBOARD ─────────────────────────────────────────────────────────────────
+// ── DASHBOARD (FILTRADO POR MUNICIPIO O GENERAL) ──────────────────────────────
+function setDashScope(scope){
+  currentDashScope = scope || 'tucupita';
+  ['tucupita','casacoima','all'].forEach(function(s){
+    var b = document.getElementById('sc-' + s);
+    if(!b) return;
+    b.className = 'scope-tab' + (currentDashScope === s ? (s === 'casacoima' ? ' active-casa' : ' active') : '');
+  });
+  var note = document.getElementById('dash-scope-note');
+  if(note){
+    if(currentDashScope === 'tucupita'){
+      note.textContent = 'Consolidado Municipio Tucupita';
+      note.className = 'mun-pill mun-tucupita';
+    } else if(currentDashScope === 'casacoima'){
+      note.textContent = 'Municipio Casacoima · No incluido en consolidado Tucupita';
+      note.className = 'mun-pill mun-casacoima';
+    } else {
+      note.textContent = 'General Estado Delta Amacuro (Tucupita + Casacoima)';
+      note.className = 'mun-pill mun-tucupita';
+    }
+  }
+  renderDashboard();
+}
+
+function getScopedModules(){
+  if(currentDashScope === 'all') return MODULES;
+  return MODULES.filter(function(m){ return m.municipioKey === currentDashScope; });
+}
+
 function renderDashboard(){
-  var totP = 0, totF = 0, totM = 0, totAct = 0;
-  MODULES.forEach(function(m){
+  var scopedMods = getScopedModules();
+  var totP = 0, totF = 0, totM = 0, totAct = 0, totCal = 0;
+  scopedMods.forEach(function(m){
     var arr = DB[m.key] || [];
     totP += sv(arr, 'personas');
     totF += sv(arr, 'f');
     totM += sv(arr, 'm');
+    totCal += sv(arr, 'calificadas');
     totAct += arr.length;
   });
-  var totMed = sv(DB.jornadas, 'medicamentos') + sv(DB.jornadas_cal, 'medicamentos');
+
   var kg = document.getElementById('dash-kpis');
+  var bt = document.getElementById('dash-bar-title');
+  var bs = document.getElementById('dash-bar-sub');
+  var dt = document.getElementById('dash-donut-title');
+  var tt = document.getElementById('dash-top-title');
+  var ts = document.getElementById('dash-top-sub');
+
+  if(currentDashScope === 'casacoima'){
+    var casaData = DB.casacoima || [];
+    var byRep = {};
+    casaData.forEach(function(r){
+      var k = (r.reporte || 'OTRO').split('(')[0].trim();
+      if(!byRep[k]) byRep[k] = {p:0, c:0};
+      byRep[k].p += nv(r.personas);
+      byRep[k].c++;
+    });
+    if(kg){
+      kg.innerHTML = [
+        {l:'Total personas atendidas', v:totP.toLocaleString('es-VE'), sub:totAct + ' reportes en Mun. Casacoima', c:'#b45309'},
+        {l:'Personas calificadas',     v:totCal.toLocaleString('es-VE'), sub:'Parroquia Manuel Piar', c:'#0f766e'},
+        {l:'Visitas casa a casa',      v:((byRep['VISITA CASA A CASA']||{p:0}).p).toLocaleString('es-VE'), sub:((byRep['VISITA CASA A CASA']||{c:0}).c)+' abordajes', c:'#d97706'},
+        {l:'Sesiones educativas',      v:((byRep['SESION EDUCATIVA']||{p:0}).p).toLocaleString('es-VE'), sub:((byRep['SESION EDUCATIVA']||{c:0}).c)+' sesiones', c:'#1e6fbf'},
+        {l:'Femenino / Masculino',     v:totF.toLocaleString('es-VE')+' / '+totM.toLocaleString('es-VE'), sub:'Distribución Mun. Casacoima', c:'#059669'}
+      ].map(function(k){
+        return '<div class="kpi" style="border-left-color:'+k.c+'"><div class="kpi-l">'+k.l+'</div><div class="kpi-v" style="color:'+k.c+'">'+k.v+'</div><div class="kpi-s">'+k.sub+'</div></div>';
+      }).join('');
+    }
+    if(bt) bt.textContent = 'Personas atendidas por tipo de actividad (Casacoima)';
+    if(bs) bs.textContent = 'Municipio Casacoima — Parroquia Manuel Piar';
+    if(dt) dt.textContent = 'Participación por tipo de reporte (Casacoima)';
+    if(tt) tt.textContent = 'Top sectores / comunidades — Mun. Casacoima';
+    if(ts) ts.textContent = 'Sectores con mayor atención registrada';
+
+    setSexo('dash', totF, totM);
+    var repKeys = Object.keys(byRep);
+    var paletteC = ['#b45309', CC.blue, CC.teal, CC.purple, CC.red];
+    destroyChart('ch-act');
+    var cvsC = document.getElementById('ch-act');
+    if(cvsC){
+      var gC = cG(), tC = cT();
+      charts['ch-act'] = new Chart(cvsC, {
+        type:'bar',
+        data:{labels:repKeys, datasets:[{data:repKeys.map(function(k){ return byRep[k].p; }), backgroundColor:repKeys.map(function(_,i){ return paletteC[i%paletteC.length]; }), borderRadius:5, borderWidth:0}]},
+        options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{grid:{display:false},ticks:{color:tC,font:{size:10}}}, y:{grid:{color:gC},ticks:{color:tC,font:{size:10}}}}}
+      });
+    }
+    mkDonut('ch-cons', repKeys, repKeys.map(function(k){ return byRep[k].p; }), paletteC.slice(0, repKeys.length), true);
+    setTopList('dash-top', casaData, 'comunidad');
+    updateBadges();
+    return;
+  }
+
+  var totMed = sv(DB.jornadas, 'medicamentos') + sv(DB.jornadas_cal, 'medicamentos');
+  var scopeSub = currentDashScope === 'all' ? 'Tucupita + Casacoima' : 'Municipio Tucupita';
   if(kg){
-    kg.innerHTML = [
-      {l:'Total personas atendidas', v:totP.toLocaleString('es-VE'), sub:totAct + ' actividades registradas', c:'#1e6fbf'},
+    var cards = [
+      {l:'Total personas atendidas', v:totP.toLocaleString('es-VE'), sub:totAct + ' actividades (' + scopeSub + ')', c:'#1e6fbf'},
       {l:'Sesiones educativas',      v:sv(DB.sesiones,'personas').toLocaleString('es-VE'), sub:(DB.sesiones||[]).length+' sesiones', c:'#059669'},
-      {l:'Medicamentos entregados',  v:totMed.toLocaleString('es-VE'), sub:'Jornadas integrales y calif.', c:'#d97706'},
+      {l:'Medicamentos entregados',  v:totMed.toLocaleString('es-VE'), sub:'Jornadas de salud', c:'#d97706'},
       {l:'Talleres de formacion',    v:sv(DB.talleres,'personas').toLocaleString('es-VE'), sub:(DB.talleres||[]).length+' talleres', c:'#7c3aed'},
-      {l:'Jornadas de salud',        v:sv(DB.jornadas,'personas').toLocaleString('es-VE'), sub:(DB.jornadas||[]).length+' jornadas', c:'#dc2626'},
-      {l:'Clasificados PcD',         v:(DB.clasificados||[]).length.toLocaleString('es-VE'), sub:'Registros individuales', c:'#c026d3'}
-    ].map(function(k){
+      {l:'Jornadas de salud',        v:sv(DB.jornadas,'personas').toLocaleString('es-VE'), sub:(DB.jornadas||[]).length+' jornadas', c:'#dc2626'}
+    ];
+    if(currentDashScope === 'all'){
+      cards.push({l:'Mun. Casacoima', v:sv(DB.casacoima,'personas').toLocaleString('es-VE'), sub:(DB.casacoima||[]).length+' reportes incluidos', c:'#b45309'});
+    } else {
+      cards.push({l:'Total calificadas', v:totCal.toLocaleString('es-VE'), sub:'Consultas, jornadas y visitas', c:'#0891b2'});
+    }
+    kg.innerHTML = cards.map(function(k){
       return '<div class="kpi" style="border-left-color:'+k.c+'"><div class="kpi-l">'+k.l+'</div><div class="kpi-v" style="color:'+k.c+'">'+k.v+'</div><div class="kpi-s">'+k.sub+'</div></div>';
     }).join('');
   }
+  if(bt) bt.textContent = 'Personas atendidas por programa';
+  if(bs) bs.textContent = 'Comparativa entre módulos (' + scopeSub + ')';
+  if(dt) dt.textContent = 'Participación por programa';
+  if(tt) tt.textContent = 'Top lugares — mayor afluencia';
+  if(ts) ts.textContent = 'Sesiones educativas 2026 (Mun. Tucupita)';
+
   setSexo('dash', totF, totM);
 
-  var mods = MODULES.map(function(m){ return {l:m.label.split(' ')[0], p:sv(DB[m.key],'personas')}; });
+  var mods = scopedMods.map(function(m){ return {l:m.key==='jornadas_cal'?'Jorn. Calif.':m.key==='jornadas_sociales'?'Jorn. Soc.':m.key==='casacoima'?'Casacoima':m.label.split(' ')[0], p:sv(DB[m.key],'personas')}; });
   destroyChart('ch-act');
   var cvs = document.getElementById('ch-act');
   if(cvs){
     var g = cG(), t = cT();
-    var palette = [CC.blue,CC.teal,CC.purple,CC.amber,CC.red,CC.cyan,CC.gray,'#9333ea','#e11d48'];
+    var palette = [CC.blue,CC.teal,CC.purple,CC.amber,CC.red,CC.cyan,CC.gray,'#9333ea','#0284c7','#e11d48','#b45309'];
     var cols = mods.map(function(_,i){ return palette[i % palette.length]; });
     charts['ch-act'] = new Chart(cvs, {
       type:'bar',
@@ -550,8 +648,8 @@ function renderDashboard(){
       }
     });
   }
-  var items = MODULES.map(function(m){ return {l:m.label, p:sv(DB[m.key],'personas')}; }).filter(function(x){ return x.p > 0; });
-  var dCols = [CC.blue,CC.teal,CC.purple,CC.amber,CC.red,CC.cyan,CC.gray,'#9333ea','#e11d48'];
+  var items = scopedMods.map(function(m){ return {l:m.label, p:sv(DB[m.key],'personas')}; }).filter(function(x){ return x.p > 0; });
+  var dCols = [CC.blue,CC.teal,CC.purple,CC.amber,CC.red,CC.cyan,CC.gray,'#9333ea','#0284c7','#e11d48','#b45309'];
   mkDonut('ch-cons', items.map(function(i){ return i.l; }), items.map(function(i){ return i.p; }), dCols.slice(0, items.length), true);
   setTopList('dash-top', DB.sesiones || [], 'lugar');
   updateBadges();
@@ -563,40 +661,51 @@ function exportDashboardPDF(){
     return;
   }
   try {
+    var scopedMods = getScopedModules();
+    var scopeTitle = currentDashScope === 'casacoima'
+      ? 'ESTADISTICA MUNICIPIO CASACOIMA 2026'
+      : currentDashScope === 'all'
+        ? 'CONSOLIDADO GENERAL ESTADO DELTA AMACURO 2026'
+        : 'CONSOLIDADO ESTADISTICO MUNICIPIO TUCUPITA 2026';
+    var hdrCol = currentDashScope === 'casacoima' ? [180,83,9] : [30,111,191];
+
     var doc = new jspdf.jsPDF({orientation:'landscape', unit:'mm', format:'a4'});
-    doc.setFillColor(30,111,191); doc.rect(0,0,297,22,'F');
+    doc.setFillColor(hdrCol[0],hdrCol[1],hdrCol[2]); doc.rect(0,0,297,22,'F');
     doc.setTextColor(255,255,255); doc.setFontSize(8);
-    doc.text('Direccion Estadal de Salud Integral para Personas con Discapacidad', 148, 8, {align:'center'});
-    doc.setFontSize(12); doc.text('CONSOLIDADO ESTADISTICO 2026', 148, 16, {align:'center'});
+    doc.text('Direccion Estadal de Salud Integral para Personas con Discapacidad - Estado Delta Amacuro', 148, 8, {align:'center'});
+    doc.setFontSize(12); doc.text(scopeTitle, 148, 16, {align:'center'});
     doc.setTextColor(0,0,0); doc.setFontSize(7);
     doc.text('Generado: '+new Date().toLocaleString('es-VE')+' | Usuario: '+(currentUserName||''), 287, 26, {align:'right'});
 
-    var rows = [], totP = 0, totF = 0, totM = 0, totCnt = 0;
-    for(var mi = 0; mi < MODULES.length; mi++){
-      var m = MODULES[mi];
-      var p = sv(DB[m.key], 'personas');
-      var f = sv(DB[m.key], 'f');
-      var msc = sv(DB[m.key], 'm');
-      var cnt = (DB[m.key] || []).length;
-      totP += p; totF += f; totM += msc; totCnt += cnt;
-      rows.push([''+m.label, ''+p.toLocaleString('es-VE'), ''+f.toLocaleString('es-VE'), ''+msc.toLocaleString('es-VE'), ''+cnt]);
+    var rows = [], totP = 0, totF = 0, totM = 0, totCal = 0, totMed = 0, totCnt = 0;
+    for(var mi = 0; mi < scopedMods.length; mi++){
+      var m = scopedMods[mi];
+      var arr = DB[m.key] || [];
+      var p = sv(arr, 'personas');
+      var f = sv(arr, 'f');
+      var msc = sv(arr, 'm');
+      var cal = sv(arr, 'calificadas');
+      var med = sv(arr, 'medicamentos');
+      var cnt = arr.length;
+      totP += p; totF += f; totM += msc; totCal += cal; totMed += med; totCnt += cnt;
+      rows.push([''+m.label, ''+m.municipioLabel, ''+cnt, ''+p.toLocaleString('es-VE'), ''+f.toLocaleString('es-VE'), ''+msc.toLocaleString('es-VE'), ''+cal.toLocaleString('es-VE'), ''+med.toLocaleString('es-VE')]);
     }
     doc.autoTable({
       startY:29,
-      head:[['Modulo','Total Personas','Femenino','Masculino','Registros']],
+      head:[['Modulo / Actividad','Municipio','Cantidad','Total Personas','Femenino','Masculino','Calificadas','Medicamentos']],
       body:rows,
-      foot:[['TOTAL GENERAL',''+totP.toLocaleString('es-VE'),''+totF.toLocaleString('es-VE'),''+totM.toLocaleString('es-VE'),''+totCnt]],
+      foot:[['TOTALES','', ''+totCnt, ''+totP.toLocaleString('es-VE'),''+totF.toLocaleString('es-VE'),''+totM.toLocaleString('es-VE'),''+totCal.toLocaleString('es-VE'),''+totMed.toLocaleString('es-VE')]],
       theme:'grid',
-      headStyles:{fillColor:[30,111,191],textColor:255,fontSize:9,fontStyle:'bold'},
-      bodyStyles:{fontSize:8,cellPadding:3},
+      headStyles:{fillColor:hdrCol,textColor:255,fontSize:8.5,fontStyle:'bold'},
+      bodyStyles:{fontSize:8,cellPadding:2.8},
       alternateRowStyles:{fillColor:[234,242,252]},
-      footStyles:{fillColor:[30,111,191],textColor:255,fontStyle:'bold',fontSize:9},
+      footStyles:{fillColor:hdrCol,textColor:255,fontStyle:'bold',fontSize:8.5},
       margin:{left:10,right:10}
     });
     var finalY = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY : 140;
     doc.setFontSize(8.5); doc.setTextColor(60,60,60);
-    doc.text('Registros individuales (Clasificados y Calificados): ' + ((DB.clasificados||[]).length) + ' personas', 10, finalY + 8);
-    doc.save('consolidado_desipcd_2026.pdf');
+    doc.text('Padron nominal (Clasificados y Calificados): ' + ((DB.clasificados||[]).length) + ' personas registradas.', 10, finalY + 8);
+    doc.save('consolidado_' + currentDashScope + '_2026.pdf');
     showToast('PDF consolidado generado');
   } catch(e) {
     console.error('[PDF]', e);
@@ -618,6 +727,12 @@ function getStatsFilteredData(key){
 function renderStats(key, from, to){
   var mod = MODULES.find(function(m){ return m.key === key; });
   if(!mod) return;
+  var sp = document.getElementById('stats-mun-pill');
+  if(sp){
+    var isCasa = mod.municipioKey === 'casacoima';
+    sp.textContent = (mod.municipioLabel || 'Municipio Tucupita') + ' · Delta Amacuro';
+    sp.className = 'mun-pill ' + (isCasa ? 'mun-casacoima' : 'mun-tucupita');
+  }
   var rangeData = filterRange(DB[key] || [], from, to);
   var totP = sv(rangeData,'personas'), totF = sv(rangeData,'f'), totM = sv(rangeData,'m');
   var avg = rangeData.length ? Math.round(totP / rangeData.length) : 0;
@@ -725,8 +840,14 @@ function setModule(key){
   gestSortKey = 'id';
   gestSortDir = 'asc';
   document.querySelectorAll('.ni[data-module]').forEach(function(i){ i.classList.toggle('active', i.dataset.module === key); });
+  var mod = MODULES.find(function(m){ return m.key === key; });
+  var pf = document.getElementById('gest-parr-sel');
+  if(pf && mod){
+    var cat = mod.municipioKey === 'casacoima' ? PARROQUIAS_CASACOIMA : PARROQUIAS_CAT;
+    pf.innerHTML = '<option value="">Todas las parroquias</option>' + cat.map(function(p){ return '<option value="'+esc(p)+'">'+esc(p)+'</option>'; }).join('');
+    pf.value = '';
+  }
   var si = document.getElementById('srch'); if(si) si.value = '';
-  var pf = document.getElementById('gest-parr-sel'); if(pf) pf.value = '';
   var mf = document.getElementById('gest-mes-sel');  if(mf) mf.value = '';
   renderTable();
 }
@@ -799,7 +920,13 @@ function renderTable(){
   var rb = document.getElementById('rec-bdg');
   if(rb) rb.textContent = data.length + ' registro' + (data.length !== 1 ? 's' : '');
   var gt = document.getElementById('gt'); if(gt) gt.textContent = mod.label;
-  var gs = document.getElementById('gs'); if(gs) gs.textContent = 'Gestión de registros, filtros rápidos y exportación — ' + mod.label;
+  var gs = document.getElementById('gs'); if(gs) gs.textContent = 'Gestión de registros, filtros rápidos y exportación — ' + (mod.municipioLabel || 'Municipio Tucupita');
+  var gpPill = document.getElementById('gest-mun-pill');
+  if(gpPill){
+    var isCasaG = mod.municipioKey === 'casacoima';
+    gpPill.textContent = (mod.municipioLabel || 'Municipio Tucupita') + ' · Delta Amacuro';
+    gpPill.className = 'mun-pill ' + (isCasaG ? 'mun-casacoima' : 'mun-tucupita');
+  }
   updateBadges();
 
   var total = data.length;
@@ -901,7 +1028,7 @@ function renderForm(mod, rec){
   var html = '<div class="fg">';
   for(var i = 0; i < mod.fields.length; i++){
     var f = mod.fields[i];
-    var rawVal = (rec && rec[f.k] !== undefined && rec[f.k] !== null && rec[f.k] !== '') ? rec[f.k] : '';
+    var rawVal = (rec && rec[f.k] !== undefined && rec[f.k] !== null && rec[f.k] !== '') ? rec[f.k] : (!rec && f.def ? f.def : '');
     var val = String(rawVal);
     var cls = f.full ? ' full' : '';
     var listAttr = f.list ? ' list="'+f.list+'"' : '';
@@ -1092,9 +1219,10 @@ function exportPDF(customData, subtitle){
   if(!mod) return;
   var data = Array.isArray(customData) ? customData : getGestionFilteredData();
   var doc = new jspdf.jsPDF({orientation:'landscape', unit:'mm', format:'a4'});
-  doc.setFillColor(30,111,191); doc.rect(0,0,297,22,'F');
+  var hdrC = mod.municipioKey === 'casacoima' ? [180,83,9] : [30,111,191];
+  doc.setFillColor(hdrC[0],hdrC[1],hdrC[2]); doc.rect(0,0,297,22,'F');
   doc.setTextColor(255,255,255); doc.setFontSize(8);
-  doc.text('Direccion Estadal de Salud Integral para Personas con Discapacidad', 148, 8, {align:'center'});
+  doc.text('Direccion Estadal de Salud Integral para Personas con Discapacidad - ' + (mod.municipioLabel || 'Municipio Tucupita'), 148, 8, {align:'center'});
   doc.setFontSize(11); doc.text(mod.label.toUpperCase(), 148, 16, {align:'center'});
   doc.setTextColor(0,0,0); doc.setFontSize(7);
   if(subtitle) doc.text(subtitle, 8, 26);
@@ -1105,10 +1233,10 @@ function exportPDF(customData, subtitle){
     body:data.map(function(r,i){ return mod.row(r,i).map(function(c){ return String(c); }); }),
     foot:[mod.sum(data).map(function(c){ return String(c); })],
     theme:'grid',
-    headStyles:{fillColor:[30,111,191],textColor:255,fontSize:8,fontStyle:'bold'},
+    headStyles:{fillColor:hdrC,textColor:255,fontSize:8,fontStyle:'bold'},
     bodyStyles:{fontSize:7,cellPadding:2},
     alternateRowStyles:{fillColor:[234,242,252]},
-    footStyles:{fillColor:[30,111,191],textColor:255,fontStyle:'bold',fontSize:8},
+    footStyles:{fillColor:hdrC,textColor:255,fontStyle:'bold',fontSize:8},
     margin:{left:8,right:8}
   });
   doc.save(currentModule + '_2026.pdf');
@@ -1205,9 +1333,13 @@ window.addEventListener('load', function(){
 
   // Poblar datalists globales
   var dlP = document.getElementById('dl-parroquias');
-  if(dlP) dlP.innerHTML = PARROQUIAS_CAT.map(function(p){ return '<option value="'+esc(p)+'">'; }).join('');
+  if(dlP) dlP.innerHTML = PARROQUIAS_TUCUPITA.map(function(p){ return '<option value="'+esc(p)+'">'; }).join('');
+  var dlPC = document.getElementById('dl-parroquias-casacoima');
+  if(dlPC) dlPC.innerHTML = PARROQUIAS_CASACOIMA.map(function(p){ return '<option value="'+esc(p)+'">'; }).join('');
   var dlD = document.getElementById('dl-discapacidades');
   if(dlD) dlD.innerHTML = DISCAPACIDADES_CAT.map(function(d){ return '<option value="'+esc(d)+'">'; }).join('');
+  var dlR = document.getElementById('dl-reportes');
+  if(dlR && window.REPORTES_CASACOIMA_CAT) dlR.innerHTML = REPORTES_CASACOIMA_CAT.map(function(r){ return '<option value="'+esc(r)+'">'; }).join('');
 
   // Poblar filtros rápidos de Gestión y Clasificados
   var parrOpts = '<option value="">Todas las parroquias</option>' + PARROQUIAS_CAT.map(function(p){ return '<option value="'+esc(p)+'">'+esc(p)+'</option>'; }).join('');
@@ -1223,20 +1355,23 @@ window.addEventListener('load', function(){
   var lc = document.getElementById('login-code');
   if(lc) lc.addEventListener('keydown', function(e){ if(e.key === 'Enter') tryLogin(); });
 
-  var mn = document.getElementById('mod-nav');
-  if(mn){
-    mn.innerHTML = MODULES.map(function(m){
-      var onclick = 'setModule("'+m.key+'");switchView("gestion")';
-      return '<div class="ni" data-module="'+m.key+'" onclick=\''+onclick+'\'>'
-        + '<span class="ico" style="font-size:9px;font-weight:700;color:'+m.color+';background:'+m.color+'1f;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;">'+esc(m.ico)+'</span>'
-        + '<span class="lbl">'+esc(m.label)+'</span>'
-        + '<span class="bdg" id="bdg-'+m.key+'">0</span></div>';
-    }).join('');
+  function buildNavItem(m){
+    var onclick = 'setModule("'+m.key+'");switchView("gestion")';
+    return '<div class="ni" data-module="'+m.key+'" onclick=\''+onclick+'\'>'
+      + '<span class="ico" style="font-size:9px;font-weight:700;color:'+m.color+';background:'+m.color+'1f;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;">'+esc(m.ico)+'</span>'
+      + '<span class="lbl">'+esc(m.label)+'</span>'
+      + '<span class="bdg" id="bdg-'+m.key+'">0</span></div>';
   }
+  var mn = document.getElementById('mod-nav');
+  if(mn) mn.innerHTML = MODULES.filter(function(m){ return m.municipioKey === 'tucupita'; }).map(buildNavItem).join('');
+  var mno = document.getElementById('mod-nav-otros');
+  if(mno) mno.innerHTML = MODULES.filter(function(m){ return m.municipioKey !== 'tucupita'; }).map(buildNavItem).join('');
 
   var ss = document.getElementById('stats-mod-sel');
   if(ss){
-    ss.innerHTML = MODULES.map(function(m){ return '<option value="'+m.key+'">'+esc(m.label)+'</option>'; }).join('');
+    var tucOpts = MODULES.filter(function(m){ return m.municipioKey === 'tucupita'; }).map(function(m){ return '<option value="'+m.key+'">'+esc(m.label)+'</option>'; }).join('');
+    var otrOpts = MODULES.filter(function(m){ return m.municipioKey !== 'tucupita'; }).map(function(m){ return '<option value="'+m.key+'">'+esc(m.label)+' ('+esc(m.municipioLabel)+')</option>'; }).join('');
+    ss.innerHTML = '<optgroup label="Municipio Tucupita">'+tucOpts+'</optgroup><optgroup label="Otros Municipios (Delta Amacuro)">'+otrOpts+'</optgroup>';
     ss.addEventListener('change', function(){ currentStatsModule = this.value; renderStats(currentStatsModule, statsDateFrom, statsDateTo); });
   }
 

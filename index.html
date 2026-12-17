@@ -97,8 +97,11 @@
         </div>
       </div>
 
-      <div class="sec-lbl" style="margin-top:6px;border-top:1px solid var(--border);padding-top:10px">Módulos de datos</div>
+      <div class="sec-lbl" style="margin-top:6px;border-top:1px solid var(--border);padding-top:10px">Mun. Tucupita</div>
       <div id="mod-nav"></div>
+
+      <div class="sec-lbl" style="margin-top:6px;border-top:1px solid var(--border);padding-top:10px">Otros Municipios</div>
+      <div id="mod-nav-otros"></div>
 
       <div class="sec-lbl" style="margin-top:6px;border-top:1px solid var(--border);padding-top:10px">Registros Individuales</div>
       <div class="ni" id="nav-clas" data-view="clasificados" onclick="switchView('clasificados')">
@@ -142,19 +145,27 @@
 
       <!-- DASHBOARD -->
       <div id="v-dashboard" class="view active">
+        <div class="scope-bar">
+          <div class="scope-tabs">
+            <button class="scope-tab active" id="sc-tucupita" onclick="setDashScope('tucupita')">Municipio Tucupita (Consolidado)</button>
+            <button class="scope-tab" id="sc-casacoima" onclick="setDashScope('casacoima')">Municipio Casacoima</button>
+            <button class="scope-tab" id="sc-all" onclick="setDashScope('all')">General Delta Amacuro (Todos)</button>
+          </div>
+          <span class="mun-pill mun-tucupita" id="dash-scope-note">Consolidado Municipio Tucupita</span>
+        </div>
         <div class="kpi-grid" id="dash-kpis"></div>
         <div class="g2">
           <div class="card">
-            <div class="card-t">Personas atendidas por programa</div>
-            <div class="card-s">Comparativa global de alcance entre módulos activos</div>
+            <div class="card-t" id="dash-bar-title">Personas atendidas por programa</div>
+            <div class="card-s" id="dash-bar-sub">Comparativa global de alcance entre módulos activos</div>
             <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
-              <span class="li"><span class="ld" style="background:#1e6fbf"></span>Total personas por programa</span>
+              <span class="li"><span class="ld" style="background:#1e6fbf"></span>Total personas atendidas</span>
             </div>
             <div class="cwrap" style="height:215px"><canvas id="ch-act"></canvas></div>
           </div>
           <div class="card">
-            <div class="card-t">Distribución por sexo &mdash; global</div>
-            <div class="card-s">Total general de todas las actividades registradas</div>
+            <div class="card-t">Distribución por sexo</div>
+            <div class="card-s" id="dash-sex-sub">Total general del ámbito seleccionado</div>
             <div class="sx-totals"><div class="sx-num" id="dash-sf"></div><div class="sx-num" id="dash-sm"></div></div>
             <div class="sx-bar" id="dash-sb"></div>
             <div class="sx-pct" id="dash-sp"></div>
@@ -165,7 +176,7 @@
           <div class="card">
             <div class="card-hdr">
               <div>
-                <div class="card-t">Participación por programa</div>
+                <div class="card-t" id="dash-donut-title">Participación por programa</div>
                 <div class="card-s" style="margin-bottom:0">Distribución porcentual consolidada</div>
               </div>
               <button class="btn btn-secondary btn-sm" onclick="exportDashboardPDF()">
@@ -176,8 +187,8 @@
             <div class="cwrap" style="height:210px"><canvas id="ch-cons"></canvas></div>
           </div>
           <div class="card">
-            <div class="card-t">Top lugares &mdash; mayor afluencia</div>
-            <div class="card-s">Sesiones educativas 2026</div>
+            <div class="card-t" id="dash-top-title">Top lugares &mdash; mayor afluencia</div>
+            <div class="card-s" id="dash-top-sub">Sesiones educativas 2026</div>
             <div class="top-list" id="dash-top"></div>
           </div>
         </div>
@@ -188,6 +199,7 @@
         <div class="mod-sel-row">
           <span class="mod-sel-lbl">Módulo:</span>
           <select class="sel-ctrl" id="stats-mod-sel"></select>
+          <span class="mun-pill mun-tucupita" id="stats-mun-pill">Municipio Tucupita</span>
         </div>
         <div class="card" style="margin-bottom:14px">
           <div class="card-t">Filtro por rango de fechas</div>
@@ -256,9 +268,12 @@
 
       <!-- GESTIÓN DE DATOS -->
       <div id="v-gestion" class="view">
-        <div style="margin-bottom:14px">
-          <div style="font-size:16px;font-weight:700" id="gt">Sesiones Educativas</div>
-          <div style="font-size:12px;color:var(--text3);margin-top:2px" id="gs"></div>
+        <div style="margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+          <div>
+            <div style="font-size:16px;font-weight:700" id="gt">Sesiones Educativas</div>
+            <div style="font-size:12px;color:var(--text3);margin-top:2px" id="gs"></div>
+          </div>
+          <span class="mun-pill mun-tucupita" id="gest-mun-pill">Municipio Tucupita &middot; Delta Amacuro</span>
         </div>
         <div class="filter-row">
           <span class="filter-lbl">Filtros rápidos:</span>
@@ -409,7 +424,9 @@
 
 <!-- CATÁLOGOS DE AUTOCOMPLETADO -->
 <datalist id="dl-parroquias"></datalist>
+<datalist id="dl-parroquias-casacoima"></datalist>
 <datalist id="dl-discapacidades"></datalist>
+<datalist id="dl-reportes"></datalist>
 
 <div id="toast"></div>
 <div class="sb-overlay" id="sbo" onclick="closeSidebar()"></div>
