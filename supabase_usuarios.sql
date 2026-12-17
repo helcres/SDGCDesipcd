@@ -1,7 +1,7 @@
--- ═══════════════════════════════════════════════════════════════════════════════
--- SISTEMA PRIVADO DE USUARIOS Y ACCESOS — SDGC DESIPcD 2026
--- Ejecutar este script completo en Supabase -> SQL Editor -> New query -> Run
--- ═══════════════════════════════════════════════════════════════════════════════
+-- ===========================================================================
+-- SISTEMA PRIVADO DE USUARIOS Y ACCESOS - SDGC DESIPcD 2026
+-- Pegar en Supabase -> SQL Editor -> New query -> Run (sin seleccionar texto)
+-- ===========================================================================
 
 CREATE TABLE IF NOT EXISTS public.usuarios_sistema (
   id            BIGSERIAL PRIMARY KEY,
@@ -14,12 +14,9 @@ CREATE TABLE IF NOT EXISTS public.usuarios_sistema (
   modificado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Bloquear lectura directa de la tabla desde la API pública (anon)
 ALTER TABLE public.usuarios_sistema ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.usuarios_sistema FROM anon, authenticated;
 
--- Usuarios iniciales (guardados como hash SHA-256 precalculado, sin códigos en texto plano)
--- Después de entrar como Admin en la web, cambia los códigos desde "Usuarios y Accesos"
 INSERT INTO public.usuarios_sistema (nombre, codigo_hash, codigo_hint, rol, activo)
 VALUES
   ('Benis Guzman',    'e2217d3e4e120c6a3372a1890f03e232b35ad659d71f7a62501a4ee204a3e66d', '******', 'admin',   true),
@@ -27,13 +24,12 @@ VALUES
   ('Anais Vasquez',   'd17f25ecfbcc7857f7bebea469308be0b2580943e96d13a3ad98a13675c4bfc2', '******', 'usuario', true)
 ON CONFLICT (codigo_hash) DO NOTHING;
 
--- 1. Validar código al iniciar sesión (no expone la lista de usuarios ni códigos)
 CREATE OR REPLACE FUNCTION public.validar_acceso(p_codigo TEXT)
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, pg_catalog
-AS $$
+AS $fn$
 DECLARE
   v_clean TEXT;
   v_hash  TEXT;
@@ -41,7 +37,7 @@ DECLARE
 BEGIN
   v_clean := trim(upper(coalesce(p_codigo, '')));
   IF v_clean = '' THEN
-    RETURN jsonb_build_object('ok', false, 'msg', 'Ingresa un código.');
+    RETURN jsonb_build_object('ok', false, 'msg', 'Ingresa un codigo.');
   END IF;
 
   v_hash := encode(sha256(convert_to(v_clean, 'UTF8')), 'hex');
@@ -53,7 +49,7 @@ BEGIN
    LIMIT 1;
 
   IF NOT FOUND THEN
-    RETURN jsonb_build_object('ok', false, 'msg', 'Código incorrecto. Verifica e intenta de nuevo.');
+    RETURN jsonb_build_object('ok', false, 'msg', 'Codigo incorrecto. Verifica e intenta de nuevo.');
   END IF;
 
   IF NOT v_user.activo THEN
@@ -67,15 +63,14 @@ BEGIN
     'rol', v_user.rol
   );
 END;
-$$;
+$fn$;
 
--- 2. Listar usuarios (solo para administradores activos; nunca devuelve el código completo)
 CREATE OR REPLACE FUNCTION public.admin_listar_usuarios(p_admin_codigo TEXT)
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, pg_catalog
-AS $$
+AS $fn$
 DECLARE
   v_hash  TEXT;
   v_admin RECORD;
@@ -109,9 +104,8 @@ BEGIN
 
   RETURN v_list;
 END;
-$$;
+$fn$;
 
--- 3. Crear o editar usuario (solo para administradores activos)
 CREATE OR REPLACE FUNCTION public.admin_guardar_usuario(
   p_admin_codigo TEXT,
   p_id           BIGINT,
@@ -124,7 +118,7 @@ RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, pg_catalog
-AS $$
+AS $fn$
 DECLARE
   v_admin_hash TEXT;
   v_admin      RECORD;
@@ -152,21 +146,20 @@ BEGIN
   END IF;
 
   IF p_rol NOT IN ('admin', 'usuario') THEN
-    RETURN jsonb_build_object('ok', false, 'msg', 'Rol inválido.');
+    RETURN jsonb_build_object('ok', false, 'msg', 'Rol invalido.');
   END IF;
 
   v_clean_code := trim(upper(coalesce(p_nuevo_codigo, '')));
 
   IF p_id IS NULL THEN
-    -- Crear nuevo usuario
     IF length(v_clean_code) < 4 THEN
-      RETURN jsonb_build_object('ok', false, 'msg', 'El código debe tener al menos 4 caracteres.');
+      RETURN jsonb_build_object('ok', false, 'msg', 'El codigo debe tener al menos 4 caracteres.');
     END IF;
     v_new_hash := encode(sha256(convert_to(v_clean_code, 'UTF8')), 'hex');
     v_new_hint := '***' || right(v_clean_code, 2);
 
     IF EXISTS (SELECT 1 FROM public.usuarios_sistema WHERE codigo_hash = v_new_hash) THEN
-      RETURN jsonb_build_object('ok', false, 'msg', 'Ese código ya está en uso por otro usuario.');
+      RETURN jsonb_build_object('ok', false, 'msg', 'Ese codigo ya esta en uso por otro usuario.');
     END IF;
 
     INSERT INTO public.usuarios_sistema (nombre, codigo_hash, codigo_hint, rol, activo)
@@ -175,7 +168,6 @@ BEGIN
 
     RETURN jsonb_build_object('ok', true, 'id', v_new_id, 'updated_self', false);
   ELSE
-    -- Editar usuario existente
     IF (NOT coalesce(p_activo, true)) OR (p_rol <> 'admin') THEN
       SELECT count(*) INTO v_other_adm
         FROM public.usuarios_sistema
@@ -187,13 +179,13 @@ BEGIN
 
     IF v_clean_code <> '' THEN
       IF length(v_clean_code) < 4 THEN
-        RETURN jsonb_build_object('ok', false, 'msg', 'El nuevo código debe tener al menos 4 caracteres.');
+        RETURN jsonb_build_object('ok', false, 'msg', 'El nuevo codigo debe tener al menos 4 caracteres.');
       END IF;
       v_new_hash := encode(sha256(convert_to(v_clean_code, 'UTF8')), 'hex');
       v_new_hint := '***' || right(v_clean_code, 2);
 
       IF EXISTS (SELECT 1 FROM public.usuarios_sistema WHERE codigo_hash = v_new_hash AND id <> p_id) THEN
-        RETURN jsonb_build_object('ok', false, 'msg', 'Ese código ya está en uso por otro usuario.');
+        RETURN jsonb_build_object('ok', false, 'msg', 'Ese codigo ya esta en uso por otro usuario.');
       END IF;
 
       UPDATE public.usuarios_sistema
@@ -216,9 +208,8 @@ BEGIN
     RETURN jsonb_build_object('ok', true, 'id', p_id, 'updated_self', (p_id = v_admin.id));
   END IF;
 END;
-$$;
+$fn$;
 
--- 4. Eliminar usuario (solo para administradores activos)
 CREATE OR REPLACE FUNCTION public.admin_eliminar_usuario(
   p_admin_codigo TEXT,
   p_id           BIGINT
@@ -227,7 +218,7 @@ RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, pg_catalog
-AS $$
+AS $fn$
 DECLARE
   v_admin_hash TEXT;
   v_admin      RECORD;
@@ -250,7 +241,7 @@ BEGIN
   DELETE FROM public.usuarios_sistema WHERE id = p_id;
   RETURN jsonb_build_object('ok', true);
 END;
-$$;
+$fn$;
 
 GRANT EXECUTE ON FUNCTION public.validar_acceso(TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_listar_usuarios(TEXT) TO anon, authenticated;
