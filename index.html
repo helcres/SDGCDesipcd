@@ -91,23 +91,40 @@
           <span class="ico" style="font-size:9px;font-weight:700;color:#1e6fbf;background:#1e6fbf1f;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;">US</span>
           <span class="lbl">Usuarios y Accesos</span>
         </div>
+        <div class="ni" id="nav-importar" data-view="importar" style="display:none" onclick="switchView('importar')">
+          <span class="ico" style="font-size:9px;font-weight:700;color:#059669;background:#0596691f;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;">XL</span>
+          <span class="lbl">Importar Excel</span>
+        </div>
         <div class="ni" id="nav-admin-audit" data-view="admin-audit" style="display:none" onclick="showAdminAudit()">
           <span class="ico" style="font-size:9px;font-weight:700;color:#dc2626;background:#dc26261f;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;">AD</span>
           <span class="lbl">Auditoría Admin</span>
         </div>
       </div>
 
-      <div class="sec-lbl" style="margin-top:6px;border-top:1px solid var(--border);padding-top:10px">Mun. Tucupita</div>
+      <div class="sec-lbl" style="margin-top:6px;border-top:1px solid var(--border);padding-top:10px">Buscar Módulo</div>
+      <input class="sb-mod-srch" id="mod-srch" placeholder="Filtrar módulos..." oninput="filterModulesDynamic(this.value)">
+
+      <div class="sec-lbl" style="margin-top:4px">Mun. Tucupita</div>
       <div id="mod-nav"></div>
 
       <div class="sec-lbl" style="margin-top:6px;border-top:1px solid var(--border);padding-top:10px">Otros Municipios</div>
       <div id="mod-nav-otros"></div>
 
-      <div class="sec-lbl" style="margin-top:6px;border-top:1px solid var(--border);padding-top:10px">Registros Individuales</div>
+      <div class="sec-lbl" style="margin-top:6px;border-top:1px solid var(--border);padding-top:10px">Documentos &amp; Especiales</div>
       <div class="ni" id="nav-clas" data-view="clasificados" onclick="switchView('clasificados')">
         <span class="ico" style="font-size:9px;font-weight:700;color:#c026d3;background:#c026d31f;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;">CL</span>
         <span class="lbl">Clasificados y Calificados</span>
         <span class="bdg" id="bdg-clas">0</span>
+      </div>
+      <div class="ni" id="nav-oficios" data-view="oficios" onclick="switchView('oficios')">
+        <span class="ico" style="font-size:9px;font-weight:700;color:#0284c7;background:#0284c71f;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;">OF</span>
+        <span class="lbl">Oficios</span>
+        <span class="bdg" id="bdg-oficios">0</span>
+      </div>
+      <div class="ni" id="nav-jornadas-esp" data-view="jornadas-esp" onclick="switchView('jornadas-esp')">
+        <span class="ico" style="font-size:9px;font-weight:700;color:#0f766e;background:#0f766e1f;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;">EP</span>
+        <span class="lbl">Jornadas (UPP/Pie/Amp)</span>
+        <span class="bdg" id="bdg-jornadas-esp">0</span>
       </div>
     </nav>
 
@@ -151,13 +168,21 @@
             <button class="scope-tab" id="sc-casacoima" onclick="setDashScope('casacoima')">Municipio Casacoima</button>
             <button class="scope-tab" id="sc-all" onclick="setDashScope('all')">General Delta Amacuro (Todos)</button>
           </div>
-          <span class="mun-pill mun-tucupita" id="dash-scope-note">Consolidado Municipio Tucupita</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <select class="sel-ctrl" id="dash-year-sel" onchange="setDashYear(this.value)" title="Filtrar Dashboard por año"></select>
+            <span class="mun-pill mun-tucupita" id="dash-scope-note">Consolidado Municipio Tucupita</span>
+          </div>
         </div>
         <div class="kpi-grid" id="dash-kpis"></div>
         <div class="g2">
           <div class="card">
-            <div class="card-t" id="dash-bar-title">Personas atendidas por programa</div>
-            <div class="card-s" id="dash-bar-sub">Comparativa global de alcance entre módulos activos</div>
+            <div class="card-hdr">
+              <div>
+                <div class="card-t" id="dash-bar-title">Personas atendidas por programa</div>
+                <div class="card-s" id="dash-bar-sub" style="margin-bottom:0">Comparativa global de alcance entre módulos activos</div>
+              </div>
+              <input class="search-inp" id="dash-mod-srch" placeholder="Ubicar módulo..." oninput="filterModulesDynamic(this.value)" style="max-width:170px;padding:5px 10px;font-size:11.5px">
+            </div>
             <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
               <span class="li"><span class="ld" style="background:#1e6fbf"></span>Total personas atendidas</span>
             </div>
@@ -179,10 +204,13 @@
                 <div class="card-t" id="dash-donut-title">Participación por programa</div>
                 <div class="card-s" style="margin-bottom:0">Distribución porcentual consolidada</div>
               </div>
-              <button class="btn btn-secondary btn-sm" onclick="exportDashboardPDF()">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                Exportar PDF
-              </button>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button class="btn btn-secondary btn-sm" onclick="exportDashboardCSV()">Excel (CSV)</button>
+                <button class="btn btn-secondary btn-sm" onclick="exportDashboardPDF()">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  Exportar PDF
+                </button>
+              </div>
             </div>
             <div class="cwrap" style="height:210px"><canvas id="ch-cons"></canvas></div>
           </div>
@@ -388,6 +416,97 @@
         </div>
       </div>
 
+      <!-- CONTROL DE OFICIOS -->
+      <div id="v-oficios" class="view">
+        <div class="kpi-grid" id="ofi-kpis"></div>
+        <div class="card">
+          <div class="tbl-toolbar">
+            <button class="btn btn-primary" onclick="window._ofiAdd()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Nuevo Oficio
+            </button>
+            <div class="search-w">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input class="search-inp" id="ofi-srch" placeholder="Buscar por código de oficio, asunto o destinatario..." oninput="window._ofiRender()">
+            </div>
+            <select class="sel-ctrl" id="ofi-tipo-sel" onchange="window._ofiRender()">
+              <option value="">Todos</option>
+              <option value="ENVIADO">Enviados</option>
+              <option value="RECIBIDO">Recibidos</option>
+            </select>
+            <button class="btn btn-secondary" onclick="window._ofiCSV()">Excel (CSV)</button>
+            <button class="btn btn-secondary" onclick="window._ofiPDF()">Exportar PDF</button>
+            <span class="rec-bdg" id="ofi-bdg">0 oficios</span>
+          </div>
+          <div class="tbl-wrap" id="ofi-wrap"></div>
+        </div>
+      </div>
+
+      <!-- JORNADAS ESPECIALES (UPP, PIE EQUINOVARO, AMPUTADOS, EXTRAS + EPIs) -->
+      <div id="v-jornadas-esp" class="view">
+        <div class="kpi-grid" id="jesp-kpis"></div>
+        <div class="epi-box">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+            <div>
+              <div class="card-t" style="margin:0">Configurar Reporte EPIs (Actividades y Pacientes)</div>
+              <div class="card-s" style="margin:2px 0 0">Marca las jornadas en la tabla (o todas si no marcas ninguna) y elige qué columnas incluir en el EPIs (<strong id="jesp-sel-count">0 seleccionadas</strong>).</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn btn-secondary btn-sm" onclick="window._jespEpiCSV()">EPIs Excel (CSV)</button>
+              <button class="btn btn-primary btn-sm" style="background:#0f766e" onclick="window._jespEpiPDF()">Generar EPIs (PDF)</button>
+            </div>
+          </div>
+          <div class="epi-opts">
+            <label class="epi-chk"><input type="checkbox" id="epi-col-fecha" checked> Fecha</label>
+            <label class="epi-chk"><input type="checkbox" id="epi-col-tipo" checked> Tipo / Jornada</label>
+            <label class="epi-chk"><input type="checkbox" id="epi-col-lugar" checked> Lugar / Parroquia</label>
+            <label class="epi-chk"><input type="checkbox" id="epi-col-pac" checked> Paciente</label>
+            <label class="epi-chk"><input type="checkbox" id="epi-col-ced" checked> Cédula</label>
+            <label class="epi-chk"><input type="checkbox" id="epi-col-edad" checked> Edad</label>
+            <label class="epi-chk"><input type="checkbox" id="epi-col-sexo" checked> Sexo</label>
+            <label class="epi-chk"><input type="checkbox" id="epi-col-diag" checked> Diagnóstico / Resumen</label>
+          </div>
+        </div>
+        <div class="card">
+          <div class="tbl-toolbar">
+            <button class="btn btn-primary" style="background:#0f766e" onclick="window._jespAdd()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Nueva Jornada
+            </button>
+            <button class="btn btn-secondary" onclick="window._jespAddTipo()">+ Jornada Extra</button>
+            <select class="sel-ctrl" id="jesp-tipo-sel" onchange="window._jespRender()"></select>
+            <div class="search-w">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input class="search-inp" id="jesp-srch" placeholder="Buscar por tipo, lugar o paciente..." oninput="window._jespRender()">
+            </div>
+            <span class="rec-bdg" id="jesp-bdg">0 jornadas</span>
+          </div>
+          <div class="tbl-wrap" id="jesp-wrap"></div>
+        </div>
+      </div>
+
+      <!-- IMPORTADOR EXCEL (ADMIN) -->
+      <div id="v-importar" class="view">
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-t">Importar datos desde Excel (FORMULARIO ANUAL .xlsx)</div>
+          <div class="card-s">Selecciona tu archivo Excel para actualizar uno o varios módulos directamente en Supabase sin editar código.</div>
+          <div class="tbl-toolbar" style="margin-top:10px">
+            <input class="fg-ctrl" type="file" id="imp-file" accept=".xlsx,.xls" style="max-width:340px" onchange="if(this.files&&this.files[0])window._impParse(this.files[0])">
+            <select class="sel-ctrl" id="imp-mode">
+              <option value="replace">Reemplazar datos de la tabla seleccionada</option>
+              <option value="append">Agregar registros sin borrar los actuales</option>
+            </select>
+            <button class="btn btn-primary" id="imp-run-btn" disabled onclick="window._impRun()">Ejecutar Importación en Supabase</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-t">Vista previa de hojas detectadas</div>
+          <div class="tbl-wrap" id="imp-preview" style="margin-top:10px">
+            <p style="padding:28px;text-align:center;color:var(--text3)">Selecciona un archivo Excel (.xlsx) para analizar sus hojas.</p>
+          </div>
+        </div>
+      </div>
+
     </main>
   </div>
 </div>
@@ -440,9 +559,13 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="js/data.js"></script>
 <script src="js/app.js"></script>
 <script src="js/clasificados.js"></script>
+<script src="js/oficios.js"></script>
+<script src="js/jornadas_esp.js"></script>
+<script src="js/importador.js"></script>
 <script src="js/usuarios.js"></script>
 </body>
 </html>

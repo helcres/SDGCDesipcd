@@ -112,7 +112,7 @@
       var active = clasSortKey === c.k;
       var arrow  = active ? (clasSortDir === 'asc' ? '▲' : '▼') : '⇅';
       return '<th class="sortable'+(active?' sort-active':'')+'" onclick="window._clasSort(\''+c.k+'\')">'+c.l+'<span class="sort-ind">'+arrow+'</span></th>';
-    }).join('') + '<th style="width:175px">Acciones</th>';
+    }).join('') + '<th style="width:215px">Acciones</th>';
 
     var tbody = '';
     if(!pageRows.length){
@@ -135,6 +135,7 @@
           + '<td style="max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(r.parroquia||'')+'">'+esc(r.parroquia||'-')+'</td>'
           + '<td style="font-size:11px;white-space:nowrap">'+esc(fd(r.fecha))+'</td>'
           + '<td><div class="td-act">'
+          + (r.pdf_url ? '<button class="btn btn-sm" style="background:#c026d318;color:#c026d3;border:1px solid #c026d344" onclick="openPDFViewer(\''+esc(r.pdf_url)+'\',\''+esc(r.nombre||'Clasificado PDF')+'\')" title="Ver PDF adjunto">PDF</button>' : '')
           + '<button class="btn btn-secondary btn-sm" onclick="window._clasView('+rid+')" title="Ver ficha completa">Ver</button>'
           + '<button class="btn btn-secondary btn-sm" onclick="window._clasEdit('+rid+')">Editar</button>'
           + '<button class="btn btn-danger btn-sm" onclick="window._clasDel('+rid+')">Eliminar</button>'
@@ -214,6 +215,10 @@
       + row('direccion',    'Direccion',               r.direccion,    'text',   false, true)
       + row('comunidad',    'Comunidad',               r.comunidad,    'text')
       + row('parroquia',    'Parroquia',               r.parroquia,    'text',   true,  false, 'dl-parroquias')
+      + '<div class="fg-group full"><label class="fg-lbl">PDF de Respaldo / Ficha (opcional)</label>'
+      + '<input class="fg-ctrl" type="file" id="cf-pdf" accept="application/pdf">'
+      + (r.pdf_nombre ? '<div style="font-size:11px;color:var(--accent);margin-top:3px">Actual: ' + esc(r.pdf_nombre) + '</div>' : '')
+      + '</div>'
       + '</div>';
   }
 
@@ -245,7 +250,8 @@
       + item('Registrado por', metaCreado)
       + item('Última modificación', metaMod)
       + '</div>'
-      + '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">'
+      + '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap">'
+      + (rec.pdf_url ? '<button class="btn btn-secondary" onclick="openPDFViewer(\''+esc(rec.pdf_url)+'\',\''+esc(rec.nombre||'Clasificado PDF')+'\')">Ver PDF</button>' : '')
       + '<button class="btn btn-secondary" onclick="closeModal()">Cerrar</button>'
       + '<button class="btn btn-primary" style="background:#c026d3" onclick="window._clasEdit('+rec.id+')">Editar ficha</button>'
       + '</div>';
@@ -290,6 +296,11 @@
       showToast('Nombre, cédula, sexo, discapacidad y parroquia son requeridos', 'err');
       return;
     }
+    var fileInput = document.getElementById('cf-pdf');
+    var file = (fileInput && fileInput.files && fileInput.files[0]) ? fileInput.files[0] : null;
+    var targetId = _editId;
+    var existing = targetId !== null ? (DB.clasificados || []).find(function(r){ return r.id === targetId; }) : null;
+
     var rec = {
       nombre:nombre, cedula:cedula, edad:edad, sexo:sexo, discapacidad:disc,
       porcentaje: (getVal('porcentaje') ? getVal('porcentaje').replace('%','') + '%' : ''),
@@ -298,38 +309,54 @@
       comunidad:  getVal('comunidad').toUpperCase(),
       parroquia:  parr,
       fecha:      getVal('fecha') || null,
+      pdf_url:    existing ? (existing.pdf_url || '') : '',
+      pdf_nombre: existing ? (existing.pdf_nombre || '') : '',
       modificado_por: currentUserName || '-',
       modificado_en:  new Date().toISOString()
     };
-    var targetId = _editId;
-    closeModal();
-    showToast('Guardando...');
 
-    if(targetId !== null){
-      actualizarRegistro('clasificados', targetId, rec, function(ok, err){
-        if(!ok){ showToast('Error: ' + (err || '?'), 'err'); return; }
-        var idx = (DB.clasificados || []).findIndex(function(r){ return r.id === targetId; });
-        if(idx >= 0){
-          rec.id = targetId;
-          DB.clasificados[idx] = Object.assign({}, DB.clasificados[idx], rec);
-        }
-        logAudit('EDITAR', 'Clasificados', '#' + targetId + ' ' + nombre);
-        showToast('Registro actualizado');
-        renderTable();
+    closeModal();
+
+    function persistRecord(){
+      showToast('Guardando...');
+      if(targetId !== null){
+        actualizarRegistro('clasificados', targetId, rec, function(ok, err){
+          if(!ok){ showToast('Error: ' + (err || '?'), 'err'); return; }
+          var idx = (DB.clasificados || []).findIndex(function(r){ return r.id === targetId; });
+          if(idx >= 0){
+            rec.id = targetId;
+            DB.clasificados[idx] = Object.assign({}, DB.clasificados[idx], rec);
+          }
+          logAudit('EDITAR', 'Clasificados', '#' + targetId + ' ' + nombre);
+          showToast('Registro actualizado');
+          renderTable();
+        });
+      } else {
+        rec.creado_por = currentUserName || '-';
+        rec.creado_en  = new Date().toISOString();
+        insertarRegistro('clasificados', rec, function(newRec, err){
+          if(!newRec){ showToast('Error: ' + (err || '?'), 'err'); return; }
+          if(!DB.clasificados) DB.clasificados = [];
+          DB.clasificados.push(newRec);
+          NEXT_ID.clasificados = newRec.id + 1;
+          logAudit('AGREGAR', 'Clasificados', '#' + newRec.id + ' ' + nombre);
+          showToast('Registro agregado');
+          renderTable();
+          if(currentView === 'dashboard') renderDashboard();
+        });
+      }
+    }
+
+    if(file){
+      showToast('Subiendo PDF...');
+      uploadPDFToStorage('clasificados', file, function(up, upErr){
+        if(upErr){ showToast('PDF no subido: ' + upErr, 'err'); return; }
+        rec.pdf_url = up.url;
+        rec.pdf_nombre = up.name;
+        persistRecord();
       });
     } else {
-      rec.creado_por = currentUserName || '-';
-      rec.creado_en  = new Date().toISOString();
-      insertarRegistro('clasificados', rec, function(newRec, err){
-        if(!newRec){ showToast('Error: ' + (err || '?'), 'err'); return; }
-        if(!DB.clasificados) DB.clasificados = [];
-        DB.clasificados.push(newRec);
-        NEXT_ID.clasificados = newRec.id + 1;
-        logAudit('AGREGAR', 'Clasificados', '#' + newRec.id + ' ' + nombre);
-        showToast('Registro agregado');
-        renderTable();
-        if(currentView === 'dashboard') renderDashboard();
-      });
+      persistRecord();
     }
   }
 
