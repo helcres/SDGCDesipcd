@@ -13,7 +13,8 @@
     'EVIDENCIA FOTOGRAFICA'
   ];
   var MAX_FILE_BYTES = 25 * 1024 * 1024;
-  var COMPRESS_THRESHOLD = 1.8 * 1024 * 1024;
+  var COMPRESS_THRESHOLD = 700 * 1024;
+  var PROXY_MAX_CHARS = 4100000;
   var CONFIG_KEY = 'drive_script_url';
   var LS_KEY = 'desipcd_drive_url';
 
@@ -57,12 +58,28 @@
     });
   }
 
-  function callDriveScript(payload, cb){
-    var url = getDriveScriptUrl();
-    if(!url){ cb({ ok:false, msg:'URL de Google Apps Script no configurada.' }); return; }
+  function validateScriptUrlClient(url){
+    var s = String(url || '').trim();
+    if(!s) return 'URL de Google Apps Script no configurada.';
+    if(!/^https:\/\/script\.google\.com\/macros\/s\//i.test(s)){
+      return 'La URL debe empezar con https://script.google.com/macros/s/';
+    }
+    if(/\/dev(\?.*)?$/i.test(s)){
+      return 'Usaste la URL de prueba (/dev). Copia la URL de Aplicación web que termina en /exec.';
+    }
+    if(!/\/exec(\?.*)?$/i.test(s)){
+      return 'La URL parece incompleta: asegúrate de copiarla entera hasta /exec.';
+    }
+    return null;
+  }
+
+  function fetchDirectDrive(url, payload, cb){
     // text/plain evita el preflight OPTIONS (CORS) que Google Apps Script no responde
     fetch(url, {
       method: 'POST',
+      mode: 'cors',
+      credentials: 'omit',
+      redirect: 'follow',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(payload)
     }).then(function(res){
@@ -71,12 +88,49 @@
           var data = JSON.parse(txt);
           cb(data);
         } catch(e){
-          cb({ ok:false, msg:'Respuesta inválida de Apps Script (verifica que esté implementado como "Cualquier persona").' });
+          cb({ ok:false, msg:'Respuesta inválida de Apps Script (verifica que esté implementado con acceso "Cualquier persona").' });
         }
       });
     }).catch(function(err){
-      cb({ ok:false, msg:'Error de conexión con Google Drive: ' + (err && err.message ? err.message : 'Red') });
+      cb({ ok:false, msg:'No se pudo conectar directo con Google Drive (' + (err && err.message ? err.message : 'Red/CORS') + '). Verifica que "Quién tiene acceso" sea "Cualquier persona", la URL termine en /exec y que no haya bloqueador activo.' });
     });
+  }
+
+  function sendToDrive(url, payload, cb){
+    url = String(url || '').trim();
+    var errMsg = validateScriptUrlClient(url);
+    if(errMsg){ cb({ ok:false, msg:errMsg }); return; }
+
+    var proxyBody = JSON.stringify({ scriptUrl: url, payload: payload });
+    if(proxyBody.length > PROXY_MAX_CHARS){
+      fetchDirectDrive(url, payload, cb);
+      return;
+    }
+
+    fetch('/api/drive', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: proxyBody
+    }).then(function(res){
+      if(res.status === 404){
+        // Entorno local sin funcion serverless /api/drive -> fallback directo
+        fetchDirectDrive(url, payload, cb);
+        return null;
+      }
+      return res.text().then(function(txt){
+        try {
+          cb(JSON.parse(txt));
+        } catch(e){
+          cb({ ok:false, msg:'Respuesta inesperada del proxy /api/drive (HTTP ' + res.status + ').' });
+        }
+      });
+    }).catch(function(){
+      fetchDirectDrive(url, payload, cb);
+    });
+  }
+
+  function callDriveScript(payload, cb){
+    sendToDrive(getDriveScriptUrl(), payload, cb);
   }
 
   function formatBytes(bytes){
@@ -352,7 +406,7 @@
       + '<div class="fg-group full"><label class="fg-lbl">Descripción (opcional)</label>'
       + '<input class="fg-ctrl" type="text" id="gf-desc" placeholder="Ej: Jornada de salud integral en Paloma"></div>'
       + '<div class="fg-group full"><label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);cursor:pointer">'
-      + '<input type="checkbox" id="gf-compress" checked> Optimizar fotos pesadas (&gt;1.8 MB) para ahorrar espacio en Google Drive</label></div>'
+      + '<input type="checkbox" id="gf-compress" checked> Optimizar fotos (&gt;700 KB) para subida rápida y ahorro de espacio en Google Drive</label></div>'
       + '<div class="fg-group full" id="gf-prog" style="display:none;font-size:12px;font-weight:600;color:var(--accent);background:var(--accent-bg);padding:9px 12px;border-radius:var(--rs)"></div>'
       + '</div>';
 
@@ -490,21 +544,13 @@
     var out = document.getElementById('gd-test-res');
     if(!url){ if(out){ out.style.color='var(--danger)'; out.textContent='Pega primero la URL.'; } return; }
     if(out){ out.style.color='var(--text2)'; out.textContent='Probando...'; }
-    fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'ping' })
-    }).then(function(r){ return r.text(); }).then(function(txt){
-      var d = null;
-      try { d = JSON.parse(txt); } catch(e){}
+    sendToDrive(url, { action: 'ping' }, function(d){
       if(d && d.ok){
         var free = (typeof d.freeBytes === 'number' && d.freeBytes >= 0) ? ' · Libre: ' + formatBytes(d.freeBytes) : '';
         if(out){ out.style.color='var(--success)'; out.textContent='OK · Carpeta: ' + (d.folderName || 'SDGC_DESIPcD_Archivos') + free; }
       } else {
         if(out){ out.style.color='var(--danger)'; out.textContent=(d && d.msg) || 'Respuesta inválida.'; }
       }
-    }).catch(function(err){
-      if(out){ out.style.color='var(--danger)'; out.textContent='Error: ' + (err && err.message ? err.message : 'Red'); }
     });
   }
 

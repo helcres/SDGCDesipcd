@@ -13,6 +13,16 @@
 
 var ROOT_FOLDER_NAME = 'SDGC_DESIPcD_Archivos';
 
+/**
+ * Ejecuta esta funcion una sola vez desde el editor de Apps Script
+ * si deseas forzar el cuadro de autorizacion de permisos de Google Drive.
+ */
+function autorizarPermisosDrive() {
+  var root = getOrCreateFolder(null, ROOT_FOLDER_NAME);
+  Logger.log('Carpeta lista: ' + root.getName() + ' (ID: ' + root.getId() + ')');
+  return root.getId();
+}
+
 function getOrCreateFolder(parent, name) {
   var clean = String(name || 'GENERAL').trim() || 'GENERAL';
   var iter = parent ? parent.getFoldersByName(clean) : DriveApp.getFoldersByName(clean);
