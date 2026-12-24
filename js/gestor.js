@@ -16,7 +16,11 @@
   var COMPRESS_THRESHOLD = 700 * 1024;
   var PROXY_MAX_CHARS = 4100000;
   var CONFIG_KEY = 'drive_script_url';
+  var FOLDERS_KEY = 'drive_carpetas';
   var LS_KEY = 'desipcd_drive_url';
+  var LS_FOLDERS_KEY = 'desipcd_drive_folders';
+  var _isSyncing = false;
+  var _needsScriptUpdate = false;
 
   function getDriveScriptUrl(){
     var rows = (window.DB && DB.config_sistema) || [];
@@ -160,9 +164,59 @@
     return file && /^image\//i.test(file.type || '') && !/gif|svg/i.test(file.type || '');
   }
 
+  function normalizeCatList(arr){
+    var set = {};
+    (arr || []).forEach(function(c){
+      var parts = String(c || '').split('/').map(function(p){ return p.trim().replace(/\s+/g, ' ').toUpperCase(); }).filter(Boolean);
+      if(parts.length) set[parts.join(' / ')] = true;
+    });
+    return Object.keys(set).sort();
+  }
+
+  function getSavedDriveFolders(){
+    var rows = (window.DB && DB.config_sistema) || [];
+    var found = rows.find(function(r){ return r.clave === FOLDERS_KEY; });
+    if(found && found.valor){
+      try {
+        var parsed = JSON.parse(found.valor);
+        if(Array.isArray(parsed)) return normalizeCatList(parsed);
+      } catch(e){}
+    }
+    try {
+      var ls = JSON.parse(localStorage.getItem(LS_FOLDERS_KEY) || '[]');
+      return Array.isArray(ls) ? normalizeCatList(ls) : [];
+    } catch(e){ return []; }
+  }
+
+  function saveDriveFolders(foldersArr, cb){
+    var clean = normalizeCatList(foldersArr);
+    var jsonStr = JSON.stringify(clean);
+    try { localStorage.setItem(LS_FOLDERS_KEY, jsonStr); } catch(e){}
+    if(!supa){ if(cb) cb(false); return; }
+    var payload = {
+      clave: FOLDERS_KEY,
+      valor: jsonStr,
+      modificado_por: currentUserName || 'Sistema',
+      modificado_en: new Date().toISOString()
+    };
+    supa.from('config_sistema').upsert(payload, { onConflict: 'clave' }).select().then(function(res){
+      if(!res.error){
+        if(!DB.config_sistema) DB.config_sistema = [];
+        var idx = DB.config_sistema.findIndex(function(r){ return r.clave === FOLDERS_KEY; });
+        var row = (res.data && res.data[0]) ? res.data[0] : payload;
+        if(idx >= 0) DB.config_sistema[idx] = row;
+        else DB.config_sistema.push(row);
+        if(cb) cb(true);
+      } else {
+        if(cb) cb(false);
+      }
+    }).catch(function(){ if(cb) cb(false); });
+  }
+
   function getAllCategories(){
     var set = {};
     BASE_CATS.forEach(function(c){ set[c] = true; });
+    getSavedDriveFolders().forEach(function(c){ if(c) set[c] = true; });
     ((window.DB && DB.archivos_gestor) || []).forEach(function(r){
       var c = String(r.categoria || '').trim().toUpperCase();
       if(c) set[c] = true;
@@ -221,6 +275,12 @@
           + '</div></div>'
           + (isAdmin() ? '<button class="btn btn-primary btn-sm" onclick="window._gestorOpenConfig()">Configurar ahora</button>' : '')
           + '</div>';
+      } else if(_needsScriptUpdate){
+        banner.innerHTML = '<div class="gestor-banner" style="border-color:var(--warn)">'
+          + '<div>'
+          + '<div style="font-size:13px;font-weight:700;color:var(--text)">Actualiza el script de Google Drive para sincronización automática</div>'
+          + '<div style="font-size:11.5px;color:var(--text2);margin-top:2px">Pega la nueva versión de <code>google_apps_script_drive.gs</code> en Apps Script &rarr; <strong>Implementar &rarr; Gestionar implementaciones &rarr; Editar (lápiz) &rarr; Nueva versión &rarr; Implementar</strong> (la URL <code>/exec</code> no cambia).</div>'
+          + '</div></div>';
       } else {
         banner.innerHTML = '';
       }
@@ -253,7 +313,11 @@
     if(!wrap) return;
 
     if(!data.length){
-      wrap.innerHTML = '<p style="padding:36px 20px;text-align:center;color:var(--text3);font-size:13px">No hay archivos o fotos que coincidan con el filtro.</p>';
+      var activeCat = ((document.getElementById('gestor-cat-sel') || {}).value || '').toUpperCase();
+      var emptyMsg = activeCat
+        ? 'La carpeta <strong>' + esc(activeCat) + '</strong> está vacía. Pulsa <strong>+ Subir Fotos / Archivos</strong> para agregar contenido.'
+        : 'No hay archivos o fotos que coincidan con el filtro.';
+      wrap.innerHTML = '<p style="padding:36px 20px;text-align:center;color:var(--text3);font-size:13px">'+emptyMsg+'</p>';
       return;
     }
 
@@ -391,6 +455,7 @@
       return;
     }
     populateCategories();
+    var defaultCat = ((document.getElementById('gestor-cat-sel') || {}).value || '').trim().toUpperCase() || 'GENERAL';
     editingId = null;
     setModalFooterVisible(true);
     document.getElementById('m-title').textContent = 'Subir Fotos o Archivos';
@@ -400,7 +465,7 @@
       + '<input class="fg-ctrl" type="file" id="gf-files" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip">'
       + '<div style="font-size:11px;color:var(--text3);margin-top:3px">Puedes elegir varios archivos a la vez (máx. 25 MB por archivo).</div></div>'
       + '<div class="fg-group"><label class="fg-lbl">Carpeta / Categoría<span class="req">*</span></label>'
-      + '<input class="fg-ctrl" type="text" id="gf-cat" list="dl-gestor-cats" value="GENERAL" oninput="this.value=this.value.toUpperCase()"></div>'
+      + '<input class="fg-ctrl" type="text" id="gf-cat" list="dl-gestor-cats" value="'+esc(defaultCat)+'" oninput="this.value=this.value.toUpperCase()"></div>'
       + '<div class="fg-group"><label class="fg-lbl">Fecha<span class="req">*</span></label>'
       + '<input class="fg-ctrl" type="date" id="gf-fecha" value="'+new Date().toISOString().slice(0,10)+'"></div>'
       + '<div class="fg-group full"><label class="fg-lbl">Descripción (opcional)</label>'
@@ -584,9 +649,238 @@
     }
   }
 
+  function openNewFolderModal(){
+    if(!getDriveScriptUrl()){
+      if(isAdmin()){
+        showToast('Primero configura la URL de Google Drive', 'err');
+        openConfigModal();
+      } else {
+        showToast('Google Drive aún no está configurado por el administrador', 'err');
+      }
+      return;
+    }
+    editingId = null;
+    setModalFooterVisible(true);
+    document.getElementById('m-title').textContent = 'Nueva Carpeta';
+    document.getElementById('m-sub').textContent   = 'Se crea dentro de SDGC_DESIPcD_Archivos en Google Drive';
+    document.getElementById('m-body').innerHTML = '<div class="fg">'
+      + '<div class="fg-group full"><label class="fg-lbl">Nombre de la carpeta<span class="req">*</span></label>'
+      + '<input class="fg-ctrl" type="text" id="nf-name" placeholder="Ej: JORNADAS MAYO o OFICIOS / 2026" oninput="this.value=this.value.toUpperCase()">'
+      + '<div style="font-size:11px;color:var(--text3);margin-top:4px">Usa <code>/</code> si deseas crear una subcarpeta (ej. <code>JORNADAS / ABRIL</code>).</div></div></div>';
+
+    var busy = false;
+    modalSaveHandler = function(){
+      if(busy) return;
+      var raw = ((document.getElementById('nf-name') || {}).value || '').trim();
+      var clean = raw.split('/').map(function(p){ return p.trim().replace(/\s+/g, ' ').toUpperCase(); }).filter(Boolean).join(' / ');
+      if(!clean){ showToast('Escribe un nombre para la carpeta', 'err'); return; }
+      busy = true;
+      showToast('Creando carpeta en Google Drive...');
+      callDriveScript({ action: 'create_folder', categoria: clean }, function(res){
+        busy = false;
+        if(!res || !res.ok){
+          var msg = (res && res.msg) || 'No se pudo crear la carpeta';
+          if(/Accion no soportada/i.test(msg)){
+            _needsScriptUpdate = true;
+            renderGestor();
+            showToast('Actualiza google_apps_script_drive.gs en Apps Script (Nueva versión)', 'err');
+          } else {
+            showToast(msg, 'err');
+          }
+          return;
+        }
+        _needsScriptUpdate = false;
+        var finalName = res.folderName || clean;
+        var list = getSavedDriveFolders();
+        if(list.indexOf(finalName) < 0) list.push(finalName);
+        saveDriveFolders(list, function(){
+          populateCategories();
+          var sel = document.getElementById('gestor-cat-sel');
+          if(sel) sel.value = finalName;
+          logAudit('CREAR', 'Gestor', 'Carpeta: ' + finalName);
+          showToast('Carpeta "' + finalName + '" creada');
+          renderGestor();
+          closeModal();
+        });
+      });
+    };
+
+    document.getElementById('modal').classList.add('open');
+    setTimeout(function(){ var inp = document.getElementById('nf-name'); if(inp) inp.focus(); }, 60);
+  }
+
+  function syncWithDrive(silent, cb){
+    if(!getDriveScriptUrl() || !supa || _isSyncing){ if(cb) cb(); return; }
+    _isSyncing = true;
+    var ico = document.getElementById('gestor-sync-ico');
+    if(ico) ico.classList.add('spinning');
+    if(!silent) showToast('Sincronizando con Google Drive...');
+
+    function finish(msg, isErr){
+      _isSyncing = false;
+      if(ico) ico.classList.remove('spinning');
+      if(msg) showToast(msg, isErr ? 'err' : '');
+      if(cb) cb();
+    }
+
+    supa.from('archivos_gestor').select('*').order('id', { ascending: true }).then(function(dbRes){
+      if(dbRes.error){
+        finish(silent ? '' : 'Error leyendo BD: ' + dbRes.error.message, true);
+        return;
+      }
+      var initialRows = _norm(dbRes.data || []);
+      var knownIds = [];
+      initialRows.forEach(function(r){
+        if(r.drive_file_id) knownIds.push(String(r.drive_file_id));
+      });
+
+      callDriveScript({ action: 'list', knownIds: knownIds }, function(res){
+        if(!res || !res.ok){
+          var errMsg = (res && res.msg) || 'No se pudo sincronizar con Drive';
+          if(/Accion no soportada/i.test(errMsg)){
+            _needsScriptUpdate = true;
+            if(currentView === 'gestor') renderGestor();
+            finish(silent ? '' : 'Actualiza google_apps_script_drive.gs en Apps Script (Nueva versión)', true);
+          } else {
+            finish(silent ? '' : errMsg, true);
+          }
+          return;
+        }
+        _needsScriptUpdate = false;
+
+        var driveFolders = normalizeCatList(res.folders || []);
+        var prevFolders = getSavedDriveFolders();
+        var foldersChanged = JSON.stringify(driveFolders) !== JSON.stringify(prevFolders);
+
+        function reconcileFiles(){
+          supa.from('archivos_gestor').select('*').order('id', { ascending: true }).then(function(latestRes){
+            if(latestRes.error){
+              finish(silent ? '' : 'Error actualizando índice', true);
+              return;
+            }
+            var rows = _norm(latestRes.data || []);
+            var byFid = {};
+            var dupIds = [];
+            rows.forEach(function(r){
+              var fid = String(r.drive_file_id || '');
+              if(!fid) return;
+              if(byFid[fid]) dupIds.push(r.id);
+              else byFid[fid] = r;
+            });
+
+            var presentSet = {};
+            (res.presentIds || []).forEach(function(id){ presentSet[String(id)] = true; });
+
+            var toDeleteIds = dupIds.slice();
+            rows.forEach(function(r){
+              var fid = String(r.drive_file_id || '');
+              if(fid && !presentSet[fid] && toDeleteIds.indexOf(r.id) < 0){
+                toDeleteIds.push(r.id);
+              }
+            });
+
+            var toInsert = [];
+            (res.newFiles || []).forEach(function(f){
+              var fid = String(f.fileId || '');
+              if(!fid || byFid[fid]) return;
+              byFid[fid] = true;
+              var mime = f.mimeType || 'application/octet-stream';
+              var isFoto = /^image\//i.test(mime);
+              toInsert.push({
+                nombre: f.name || 'Sin nombre',
+                categoria: String(f.categoria || 'GENERAL').toUpperCase(),
+                descripcion: f.descripcion || '',
+                tipo_archivo: isFoto ? 'FOTO' : 'DOCUMENTO',
+                mime_type: mime,
+                tamano: Number(f.size) || 0,
+                drive_file_id: fid,
+                view_url: f.viewUrl || '',
+                preview_url: f.previewUrl || '',
+                thumb_url: f.thumbUrl || '',
+                download_url: f.downloadUrl || '',
+                fecha: f.fecha || new Date().toISOString().slice(0, 10),
+                creado_por: 'Google Drive'
+              });
+            });
+
+            var toUpdate = [];
+            (res.existingFiles || []).forEach(function(f){
+              var fid = String(f.fileId || '');
+              var row = byFid[fid];
+              if(!row || row === true) return;
+              var newName = f.name || row.nombre;
+              var newCat = String(f.categoria || row.categoria || 'GENERAL').toUpperCase();
+              if(newName !== row.nombre || newCat !== String(row.categoria || '').toUpperCase()){
+                toUpdate.push({ id: row.id, nombre: newName, categoria: newCat });
+              }
+            });
+
+            var ops = [];
+            if(toInsert.length){
+              ops.push(supa.from('archivos_gestor').insert(toInsert));
+            }
+            if(toDeleteIds.length){
+              ops.push(supa.from('archivos_gestor').delete().in('id', toDeleteIds));
+            }
+            toUpdate.forEach(function(u){
+              ops.push(supa.from('archivos_gestor').update({ nombre: u.nombre, categoria: u.categoria }).eq('id', u.id));
+            });
+
+            function reloadLocal(){
+              supa.from('archivos_gestor').select('*').order('id', { ascending: true }).then(function(finRes){
+                if(!finRes.error && finRes.data){
+                  DB.archivos_gestor = _norm(finRes.data);
+                }
+                updateBadges();
+                populateCategories();
+                if(currentView === 'gestor') renderGestor();
+
+                var nAdd = toInsert.length;
+                var nDel = toDeleteIds.length - dupIds.length;
+                var nUpd = toUpdate.length;
+                var parts = [];
+                if(nAdd > 0) parts.push('+' + nAdd + ' nuevo' + (nAdd !== 1 ? 's' : ''));
+                if(nDel > 0) parts.push('-' + nDel + ' borrado' + (nDel !== 1 ? 's' : ''));
+                if(nUpd > 0) parts.push(nUpd + ' actualizado' + (nUpd !== 1 ? 's' : ''));
+                if(foldersChanged && !parts.length) parts.push('carpetas actualizadas');
+
+                if(parts.length){
+                  finish('Drive sincronizado (' + parts.join(', ') + ')', false);
+                } else {
+                  finish(silent ? '' : 'Google Drive al día', false);
+                }
+              }).catch(function(){
+                finish(silent ? '' : 'Error recargando archivos', true);
+              });
+            }
+
+            if(ops.length){
+              Promise.all(ops).then(reloadLocal).catch(reloadLocal);
+            } else {
+              reloadLocal();
+            }
+          }).catch(function(){
+            finish(silent ? '' : 'Error de red en sincronización', true);
+          });
+        }
+
+        if(foldersChanged){
+          saveDriveFolders(driveFolders, reconcileFiles);
+        } else {
+          reconcileFiles();
+        }
+      });
+    }).catch(function(){
+      finish(silent ? '' : 'Error de red leyendo Supabase', true);
+    });
+  }
+
   window._gestorRender     = renderGestor;
   window._gestorPreview    = previewArchivo;
   window._gestorOpenUpload = openUploadModal;
+  window._gestorNewFolder  = openNewFolderModal;
+  window._gestorSync       = syncWithDrive;
+  window._gestorAutoSync   = function(silent){ syncWithDrive(silent !== false); };
   window._gestorOpenConfig = openConfigModal;
   window._gestorTestConn   = testConnection;
   window._gestorDel        = askDelete;

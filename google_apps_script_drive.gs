@@ -32,6 +32,77 @@ function getOrCreateFolder(parent, name) {
   return parent ? parent.createFolder(clean) : DriveApp.createFolder(clean);
 }
 
+function normalizeCategoryPath(rawPath) {
+  var parts = String(rawPath || 'GENERAL')
+    .split('/')
+    .map(function(p) { return p.trim().replace(/\s+/g, ' ').toUpperCase(); })
+    .filter(function(p) { return !!p; });
+  return parts.length ? parts : ['GENERAL'];
+}
+
+function getOrCreateCategoryFolder(rootFolder, rawPath) {
+  var parts = normalizeCategoryPath(rawPath);
+  var current = rootFolder;
+  for (var i = 0; i < parts.length; i++) {
+    current = getOrCreateFolder(current, parts[i]);
+  }
+  return { folder: current, name: parts.join(' / ') };
+}
+
+function scanDriveTree(folder, prefix, depth, knownMap, out) {
+  var catName = prefix || 'GENERAL';
+  var files = folder.getFiles();
+  var tz = Session.getScriptTimeZone() || 'GMT-4';
+  while (files.hasNext()) {
+    var file = files.next();
+    if (file.isTrashed()) continue;
+    var id = file.getId();
+    var name = file.getName();
+    out.presentIds.push(id);
+    if (knownMap[id]) {
+      out.existingFiles.push({
+        fileId: id,
+        name: name,
+        categoria: catName
+      });
+    } else {
+      try {
+        file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      } catch (errShare) {}
+      var mimeType = file.getMimeType() || 'application/octet-stream';
+      var fecha = '';
+      try {
+        fecha = Utilities.formatDate(file.getDateCreated(), tz, 'yyyy-MM-dd');
+      } catch (errDate) {}
+      out.newFiles.push({
+        fileId: id,
+        name: name,
+        categoria: catName,
+        descripcion: file.getDescription() || '',
+        mimeType: mimeType,
+        size: file.getSize() || 0,
+        fecha: fecha,
+        viewUrl: 'https://drive.google.com/file/d/' + id + '/view',
+        previewUrl: 'https://drive.google.com/file/d/' + id + '/preview',
+        thumbUrl: 'https://drive.google.com/thumbnail?id=' + id + '&sz=w800',
+        downloadUrl: 'https://drive.google.com/uc?export=download&id=' + id
+      });
+    }
+  }
+
+  if (depth >= 3) return;
+  var subs = folder.getFolders();
+  while (subs.hasNext()) {
+    var sub = subs.next();
+    if (sub.isTrashed()) continue;
+    var subName = String(sub.getName() || '').trim().replace(/\s+/g, ' ').toUpperCase();
+    if (!subName) continue;
+    var fullPath = prefix ? (prefix + ' / ' + subName) : subName;
+    out.folders.push(fullPath);
+    scanDriveTree(sub, fullPath, depth + 1, knownMap, out);
+  }
+}
+
 function jsonOut(obj) {
   return ContentService
     .createTextOutput(JSON.stringify(obj))
@@ -68,12 +139,50 @@ function doPost(e) {
       });
     }
 
+    if (action === 'create_folder') {
+      var catRaw = String(data.categoria || '').trim();
+      if (!catRaw) {
+        return jsonOut({ ok: false, msg: 'Falta el nombre de la carpeta.' });
+      }
+      var rootF = getOrCreateFolder(null, ROOT_FOLDER_NAME);
+      var created = getOrCreateCategoryFolder(rootF, catRaw);
+      return jsonOut({
+        ok: true,
+        folderName: created.name,
+        folderId: created.folder.getId()
+      });
+    }
+
+    if (action === 'list') {
+      var listRoot = getOrCreateFolder(null, ROOT_FOLDER_NAME);
+      var knownArr = Array.isArray(data.knownIds) ? data.knownIds : [];
+      var knownMap = {};
+      for (var k = 0; k < knownArr.length; k++) {
+        if (knownArr[k]) knownMap[String(knownArr[k])] = true;
+      }
+      var out = {
+        folders: [],
+        presentIds: [],
+        newFiles: [],
+        existingFiles: []
+      };
+      scanDriveTree(listRoot, '', 0, knownMap, out);
+      return jsonOut({
+        ok: true,
+        folders: out.folders,
+        presentIds: out.presentIds,
+        newFiles: out.newFiles,
+        existingFiles: out.existingFiles
+      });
+    }
+
     if (action === 'upload') {
       if (!data.base64 || !data.name) {
         return jsonOut({ ok: false, msg: 'Faltan datos del archivo.' });
       }
       var rootFolder = getOrCreateFolder(null, ROOT_FOLDER_NAME);
-      var targetFolder = getOrCreateFolder(rootFolder, data.categoria || 'GENERAL');
+      var catInfo = getOrCreateCategoryFolder(rootFolder, data.categoria || 'GENERAL');
+      var targetFolder = catInfo.folder;
       var mimeType = data.mimeType || 'application/octet-stream';
       var bytes = Utilities.base64Decode(data.base64);
       var blob = Utilities.newBlob(bytes, mimeType, data.name);

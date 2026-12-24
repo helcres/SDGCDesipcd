@@ -199,6 +199,7 @@ function syncDatabase(){
     populateDashYears();
     refreshActiveView();
     showToast('Datos sincronizados');
+    if(window._gestorAutoSync) window._gestorAutoSync(true);
   });
 }
 
@@ -289,6 +290,7 @@ function tryLogin(){
     _applyAdminUI();
     logAudit('LOGIN', '—', 'Inicio de sesion: ' + currentUserName);
     showWelcome(currentUserName, currentUserRole);
+    if(window._gestorAutoSync) window._gestorAutoSync(true);
   });
 }
 
@@ -1588,6 +1590,7 @@ window.addEventListener('load', function(){
           document.getElementById('user-badge').textContent     = currentUserName + (isAdmin() ? ' (Admin)' : '');
           _applyAdminUI();
           switchView('dashboard');
+          if(window._gestorAutoSync) window._gestorAutoSync(true);
         } else {
           logout();
         }

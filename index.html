@@ -524,6 +524,8 @@
             </div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
               <span class="rec-bdg" id="gestor-bdg">0 archivos</span>
+              <button class="btn btn-secondary btn-sm" id="btn-gestor-sync" onclick="window._gestorSync(false)" title="Sincronizar carpetas y archivos con Google Drive"><span id="gestor-sync-ico">&#8635;</span> Sincronizar Drive</button>
+              <button class="btn btn-secondary btn-sm" onclick="window._gestorNewFolder()">+ Nueva Carpeta</button>
               <button class="btn btn-secondary btn-sm" id="btn-gestor-cfg" style="display:none" onclick="window._gestorOpenConfig()">Configurar Google Drive</button>
               <button class="btn btn-primary btn-sm" onclick="window._gestorOpenUpload()">+ Subir Fotos / Archivos</button>
             </div>
