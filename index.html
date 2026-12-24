@@ -85,53 +85,74 @@
         <span class="lbl">Registro de auditoría</span>
       </div>
 
-      <div id="sec-admin" style="display:none">
-        <div class="sec-lbl" style="margin-top:6px;border-top:1px solid var(--border);padding-top:10px">Administración</div>
-        <div class="ni" id="nav-usuarios" data-view="usuarios" style="display:none" onclick="switchView('usuarios')">
-          <span class="ico" style="font-size:9px;font-weight:700;color:#1e6fbf;background:#1e6fbf1f;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;">US</span>
-          <span class="lbl">Usuarios y Accesos</span>
-        </div>
-        <div class="ni" id="nav-importar" data-view="importar" style="display:none" onclick="switchView('importar')">
-          <span class="ico" style="font-size:9px;font-weight:700;color:#059669;background:#0596691f;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;">XL</span>
-          <span class="lbl">Importar Excel</span>
-        </div>
-        <div class="ni" id="nav-admin-audit" data-view="admin-audit" style="display:none" onclick="showAdminAudit()">
-          <span class="ico" style="font-size:9px;font-weight:700;color:#dc2626;background:#dc26261f;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;">AD</span>
-          <span class="lbl">Auditoría Admin</span>
+      <div class="acc-group" id="acc-modulos">
+        <button type="button" class="acc-hdr" onclick="toggleAccordion('acc-modulos')">
+          <span class="acc-hdr-l"><span>Módulos de datos</span></span>
+          <svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="acc-body">
+          <div class="sub-sec-lbl">Mun. Tucupita</div>
+          <div id="mod-nav"></div>
+          <div class="sub-sec-lbl" style="margin-top:4px">Otros Municipios</div>
+          <div id="mod-nav-otros"></div>
         </div>
       </div>
 
-      <div class="sec-lbl" style="margin-top:6px;border-top:1px solid var(--border);padding-top:10px">Buscar Módulo</div>
-      <input class="sb-mod-srch" id="mod-srch" placeholder="Filtrar módulos..." oninput="filterModulesDynamic(this.value)">
-
-      <div class="sec-lbl" style="margin-top:4px">Mun. Tucupita</div>
-      <div id="mod-nav"></div>
-
-      <div class="sec-lbl" style="margin-top:6px;border-top:1px solid var(--border);padding-top:10px">Otros Municipios</div>
-      <div id="mod-nav-otros"></div>
-
-      <div class="sec-lbl" style="margin-top:6px;border-top:1px solid var(--border);padding-top:10px">Documentos &amp; Especiales</div>
-      <div class="ni" id="nav-clas" data-view="clasificados" onclick="switchView('clasificados')">
-        <span class="ico" style="font-size:9px;font-weight:700;color:#c026d3;background:#c026d31f;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;">CL</span>
-        <span class="lbl">Clasificados y Calificados</span>
-        <span class="bdg" id="bdg-clas">0</span>
+      <div class="acc-group open" id="acc-docs">
+        <button type="button" class="acc-hdr" onclick="toggleAccordion('acc-docs')">
+          <span class="acc-hdr-l"><span>Documentos &amp; Especiales</span></span>
+          <svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="acc-body">
+          <div class="ni" id="nav-clas" data-view="clasificados" onclick="switchView('clasificados')">
+            <span class="ico" style="font-size:9px;font-weight:700;color:#c026d3;background:#c026d31f;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;">CL</span>
+            <span class="lbl">Clasificados y Calificados</span>
+            <span class="bdg" id="bdg-clas">0</span>
+          </div>
+          <div class="ni" id="nav-oficios" data-view="oficios" onclick="switchView('oficios')">
+            <span class="ico" style="font-size:9px;font-weight:700;color:#0284c7;background:#0284c71f;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;">OF</span>
+            <span class="lbl">Oficios</span>
+            <span class="bdg" id="bdg-oficios">0</span>
+          </div>
+          <div class="ni" id="nav-jornadas-esp" data-view="jornadas-esp" onclick="switchView('jornadas-esp')">
+            <span class="ico" style="font-size:9px;font-weight:700;color:#0f766e;background:#0f766e1f;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;">EP</span>
+            <span class="lbl">Jornadas (UPP/Pie/Amp)</span>
+            <span class="bdg" id="bdg-jornadas-esp">0</span>
+          </div>
+          <div class="ni" id="nav-gestor" data-view="gestor" onclick="switchView('gestor')">
+            <span class="ico" style="font-size:9px;font-weight:700;color:#d97706;background:#d977061f;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;">GF</span>
+            <span class="lbl">Gestor</span>
+            <span class="bdg" id="bdg-gestor">0</span>
+          </div>
+        </div>
       </div>
-      <div class="ni" id="nav-oficios" data-view="oficios" onclick="switchView('oficios')">
-        <span class="ico" style="font-size:9px;font-weight:700;color:#0284c7;background:#0284c71f;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;">OF</span>
-        <span class="lbl">Oficios</span>
-        <span class="bdg" id="bdg-oficios">0</span>
-      </div>
-      <div class="ni" id="nav-jornadas-esp" data-view="jornadas-esp" onclick="switchView('jornadas-esp')">
-        <span class="ico" style="font-size:9px;font-weight:700;color:#0f766e;background:#0f766e1f;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;">EP</span>
-        <span class="lbl">Jornadas (UPP/Pie/Amp)</span>
-        <span class="bdg" id="bdg-jornadas-esp">0</span>
+
+      <div class="acc-group" id="sec-admin" style="display:none">
+        <button type="button" class="acc-hdr" onclick="toggleAccordion('sec-admin')">
+          <span class="acc-hdr-l"><span>Administración</span></span>
+          <svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="acc-body">
+          <div class="ni" id="nav-usuarios" data-view="usuarios" style="display:none" onclick="switchView('usuarios')">
+            <span class="ico" style="font-size:9px;font-weight:700;color:#1e6fbf;background:#1e6fbf1f;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;">US</span>
+            <span class="lbl">Usuarios y Accesos</span>
+          </div>
+          <div class="ni" id="nav-importar" data-view="importar" style="display:none" onclick="switchView('importar')">
+            <span class="ico" style="font-size:9px;font-weight:700;color:#059669;background:#0596691f;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;">XL</span>
+            <span class="lbl">Importar Excel</span>
+          </div>
+          <div class="ni" id="nav-admin-audit" data-view="admin-audit" style="display:none" onclick="showAdminAudit()">
+            <span class="ico" style="font-size:9px;font-weight:700;color:#dc2626;background:#dc26261f;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;">AD</span>
+            <span class="lbl">Auditoría Admin</span>
+          </div>
+        </div>
       </div>
     </nav>
 
     <div class="sb-foot">
       <div class="sb-date" id="cur-date"></div>
       <div id="db-status" style="font-size:10px;font-weight:600;color:var(--text3)">BD: Conectando...</div>
-      <div class="sb-version">v2.3.0 &mdash; DESIPcD 2026</div>
+      <div class="sb-version">v2.4.0 &mdash; DESIPcD 2026</div>
       <div class="sb-foot-row">
         <span id="user-badge" style="font-size:10.5px;color:var(--accent);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px"></span>
         <button class="btn btn-secondary btn-sm" onclick="logout()" style="font-size:10.5px;padding:3px 9px;flex-shrink:0">Salir</button>
@@ -181,7 +202,6 @@
                 <div class="card-t" id="dash-bar-title">Personas atendidas por programa</div>
                 <div class="card-s" id="dash-bar-sub" style="margin-bottom:0">Comparativa global de alcance entre módulos activos</div>
               </div>
-              <input class="search-inp" id="dash-mod-srch" placeholder="Ubicar módulo..." oninput="filterModulesDynamic(this.value)" style="max-width:170px;padding:5px 10px;font-size:11.5px">
             </div>
             <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
               <span class="li"><span class="ld" style="background:#1e6fbf"></span>Total personas atendidas</span>
@@ -485,6 +505,33 @@
         </div>
       </div>
 
+      <!-- GESTOR DE ARCHIVOS Y FOTOS -->
+      <div id="v-gestor" class="view">
+        <div id="gestor-cfg-banner"></div>
+        <div class="kpi-grid" id="gestor-kpis"></div>
+        <div class="card">
+          <div class="tbl-hdr" style="flex-wrap:wrap;gap:10px">
+            <div class="tbl-toolbar" style="margin:0;flex:1;min-width:260px">
+              <select class="sel-ctrl" id="gestor-tipo-sel" onchange="window._gestorRender()">
+                <option value="">Todos los tipos</option>
+                <option value="FOTO">Solo Fotos</option>
+                <option value="DOCUMENTO">Solo Documentos</option>
+              </select>
+              <select class="sel-ctrl" id="gestor-cat-sel" onchange="window._gestorRender()">
+                <option value="">Todas las carpetas</option>
+              </select>
+              <input class="search-inp" id="gestor-srch" placeholder="Buscar por nombre, carpeta o descripción..." oninput="window._gestorRender()">
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span class="rec-bdg" id="gestor-bdg">0 archivos</span>
+              <button class="btn btn-secondary btn-sm" id="btn-gestor-cfg" style="display:none" onclick="window._gestorOpenConfig()">Configurar Google Drive</button>
+              <button class="btn btn-primary btn-sm" onclick="window._gestorOpenUpload()">+ Subir Fotos / Archivos</button>
+            </div>
+          </div>
+          <div id="gestor-wrap"></div>
+        </div>
+      </div>
+
       <!-- IMPORTADOR EXCEL (ADMIN) -->
       <div id="v-importar" class="view">
         <div class="card" style="margin-bottom:14px">
@@ -546,6 +593,7 @@
 <datalist id="dl-parroquias-casacoima"></datalist>
 <datalist id="dl-discapacidades"></datalist>
 <datalist id="dl-reportes"></datalist>
+<datalist id="dl-gestor-cats"></datalist>
 
 <div id="toast"></div>
 <div class="sb-overlay" id="sbo" onclick="closeSidebar()"></div>
@@ -565,6 +613,7 @@
 <script src="js/clasificados.js"></script>
 <script src="js/oficios.js"></script>
 <script src="js/jornadas_esp.js"></script>
+<script src="js/gestor.js"></script>
 <script src="js/importador.js"></script>
 <script src="js/usuarios.js"></script>
 </body>

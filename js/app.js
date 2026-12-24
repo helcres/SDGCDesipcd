@@ -6,8 +6,8 @@ var _SU = 'https://jrzawaqeszfzxzbtdygb.supabase.co';
 var _SK = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpyemF3YXFlc3pmenh6YnRkeWdiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2MDI0MjEsImV4cCI6MjA5MTE3ODQyMX0.IrtOthJCotE8oaWUBCzNHYvbim1-Mz2s0LkQ3_rxVRs';
 var supa = null;
 
-var _NF = ['id','personas','f','m','calificadas','sin_disc','medicamentos','pcd','cantidad'];
-var _MK = ['sesiones','talleres','consultas','jornadas','visitas','actividades','jornadas_cal','adultos','amor','jornadas_sociales','casacoima','clasificados','oficios','jornadas_especiales'];
+var _NF = ['id','personas','f','m','calificadas','sin_disc','medicamentos','pcd','cantidad','tamano'];
+var _MK = ['sesiones','talleres','consultas','jornadas','visitas','actividades','jornadas_cal','adultos','amor','jornadas_sociales','casacoima','clasificados','oficios','jornadas_especiales','archivos_gestor','config_sistema'];
 
 var currentUser         = null;
 var currentUserName     = '';
@@ -15,7 +15,6 @@ var currentUserRole     = 'usuario';
 var currentView         = 'dashboard';
 var currentDashScope    = 'tucupita';
 var currentDashYear     = 'all';
-var currentModQuery     = '';
 var currentModule       = 'sesiones';
 var currentStatsModule  = 'sesiones';
 var statsDateFrom       = '';
@@ -210,6 +209,7 @@ function refreshActiveView(){
   else if(currentView === 'clasificados' && window._clasRender) window._clasRender();
   else if(currentView === 'oficios' && window._ofiRender) window._ofiRender();
   else if(currentView === 'jornadas-esp' && window._jespRender) window._jespRender();
+  else if(currentView === 'gestor' && window._gestorRender) window._gestorRender();
   else if(currentView === 'usuarios' && window._usrLoad) window._usrLoad();
   else if(currentView === 'audit') renderAudit();
   else if(currentView === 'admin-audit') renderAdminAudit();
@@ -236,6 +236,9 @@ function _applyAdminUI(){
   if(admUsers)  admUsers.style.display  = show;
   if(admImport) admImport.style.display = show;
   if(admSec)    admSec.style.display    = isAdmin() ? 'block' : 'none';
+  var btnGCfg = document.getElementById('btn-gestor-cfg');
+  if(btnGCfg) btnGCfg.style.display = isAdmin() ? 'inline-flex' : 'none';
+  if(currentView === 'gestor' && window._gestorRender) window._gestorRender();
 }
 
 function validateAccessCode(code, cb){
@@ -585,40 +588,19 @@ function setDashYear(y){
   renderDashboard();
 }
 
-function filterModulesDynamic(q){
-  currentModQuery = String(q || '').trim().toLowerCase();
-  var sbInp = document.getElementById('mod-srch');
-  var dInp  = document.getElementById('dash-mod-srch');
-  if(sbInp && sbInp.value.toLowerCase() !== currentModQuery) sbInp.value = q || '';
-  if(dInp  && dInp.value.toLowerCase()  !== currentModQuery) dInp.value  = q || '';
-  renderSidebarModules();
-  if(currentView === 'dashboard') renderDashboard();
-}
-
-function sortModsByQuery(list){
-  if(!currentModQuery) return list;
-  var q = currentModQuery;
-  return list.slice().sort(function(a, b){
-    var am = a.label.toLowerCase().indexOf(q) >= 0 ? 0 : 1;
-    var bm = b.label.toLowerCase().indexOf(q) >= 0 ? 0 : 1;
-    return am - bm;
-  });
-}
-
 function renderSidebarModules(){
   function buildNavItem(m){
-    var isMatch = currentModQuery && m.label.toLowerCase().indexOf(currentModQuery) >= 0;
     var onclick = 'setModule("'+m.key+'");switchView("gestion")';
     var isActive = (currentView === 'gestion' && currentModule === m.key) ? ' active' : '';
-    return '<div class="ni'+isActive+(isMatch?' ni-match':'')+'" data-module="'+m.key+'" onclick=\''+onclick+'\'>'
+    return '<div class="ni'+isActive+'" data-module="'+m.key+'" onclick=\''+onclick+'\'>'
       + '<span class="ico" style="font-size:9px;font-weight:700;color:'+m.color+';background:'+m.color+'1f;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;">'+esc(m.ico)+'</span>'
       + '<span class="lbl">'+esc(m.label)+'</span>'
       + '<span class="bdg" id="bdg-'+m.key+'">'+((DB[m.key]||[]).length)+'</span></div>';
   }
   var mn = document.getElementById('mod-nav');
-  if(mn) mn.innerHTML = sortModsByQuery(MODULES.filter(function(m){ return m.municipioKey === 'tucupita'; })).map(buildNavItem).join('');
+  if(mn) mn.innerHTML = MODULES.filter(function(m){ return m.municipioKey === 'tucupita'; }).map(buildNavItem).join('');
   var mno = document.getElementById('mod-nav-otros');
-  if(mno) mno.innerHTML = sortModsByQuery(MODULES.filter(function(m){ return m.municipioKey !== 'tucupita'; })).map(buildNavItem).join('');
+  if(mno) mno.innerHTML = MODULES.filter(function(m){ return m.municipioKey !== 'tucupita'; }).map(buildNavItem).join('');
 }
 
 function setDashScope(scope){
@@ -645,8 +627,7 @@ function setDashScope(scope){
 }
 
 function getScopedModules(){
-  var list = currentDashScope === 'all' ? MODULES : MODULES.filter(function(m){ return m.municipioKey === currentDashScope; });
-  return sortModsByQuery(list);
+  return currentDashScope === 'all' ? MODULES : MODULES.filter(function(m){ return m.municipioKey === currentDashScope; });
 }
 
 function renderDashboard(){
@@ -1127,6 +1108,8 @@ function updateBadges(){
   if(bo && window.DB && window.DB.oficios) bo.textContent = window.DB.oficios.length;
   var bj = document.getElementById('bdg-jornadas-esp');
   if(bj && window.DB && window.DB.jornadas_especiales) bj.textContent = window.DB.jornadas_especiales.length;
+  var bg = document.getElementById('bdg-gestor');
+  if(bg && window.DB && window.DB.archivos_gestor) bg.textContent = window.DB.archivos_gestor.length;
 }
 
 // ── MODAL Y FORMULARIOS DE MÓDULOS ────────────────────────────────────────────
@@ -1335,6 +1318,11 @@ function executeDelete(){
     return;
   }
 
+  if(delModKey === 'archivos_gestor' && window._gestorExecDelete){
+    window._gestorExecDelete(delId);
+    return;
+  }
+
   if(delModKey === 'usuarios_sistema' && window._usrExecDelete){
     window._usrExecDelete(delId);
     return;
@@ -1430,6 +1418,10 @@ function switchView(view){
     document.querySelectorAll('.ni[data-module]').forEach(function(i){ i.classList.toggle('active', i.dataset.module === currentModule); });
   }
 
+  if(view === 'gestion') openAccordion('acc-modulos');
+  else if(['clasificados','oficios','jornadas-esp','gestor'].indexOf(view) >= 0) openAccordion('acc-docs');
+  else if(['usuarios','importar','admin-audit'].indexOf(view) >= 0) openAccordion('sec-admin');
+
   var titles = {
     dashboard:     ['Dashboard General', 'Resumen estadístico consolidado por año y municipio'],
     stats:         ['Estadísticas por Módulo', 'Análisis detallado por programa y rango de fechas'],
@@ -1437,6 +1429,7 @@ function switchView(view){
     clasificados:  ['Clasificados y Calificados', 'Registro nominal individual de PcD y PDFs'],
     oficios:       ['Control de Oficios', 'Búsqueda por código, registro y visor de PDFs'],
     'jornadas-esp':['Jornadas Especiales & EPIs', 'UPP, Pie Equinovaro, Amputados, extras y reporte EPIs'],
+    gestor:        ['Gestor de Archivos y Fotos', 'Resguardo de fotografías y documentos conectado a Google Drive'],
     audit:         ['Registro de Auditoría', 'Historial de accesos y modificaciones en este equipo'],
     'admin-audit': ['Auditoría Admin', 'Supervisión de actividad (solo administrador)'],
     usuarios:      ['Usuarios y Accesos', 'Administración privada de nombres, códigos y permisos en Supabase'],
@@ -1452,11 +1445,45 @@ function switchView(view){
   else if(view === 'clasificados' && window._clasRender) window._clasRender();
   else if(view === 'oficios' && window._ofiRender) window._ofiRender();
   else if(view === 'jornadas-esp' && window._jespRender) window._jespRender();
+  else if(view === 'gestor' && window._gestorRender) window._gestorRender();
   else if(view === 'usuarios' && window._usrLoad) window._usrLoad();
   else if(view === 'audit') renderAudit();
   else if(view === 'admin-audit') renderAdminAudit();
 
   closeSidebar();
+}
+
+function _getAccState(){
+  try { return JSON.parse(localStorage.getItem('desipcd_acc_state') || '{}') || {}; }
+  catch(e){ return {}; }
+}
+function _saveAccState(st){
+  try { localStorage.setItem('desipcd_acc_state', JSON.stringify(st)); } catch(e){}
+}
+function toggleAccordion(id){
+  var el = document.getElementById(id);
+  if(!el) return;
+  var isOpen = el.classList.toggle('open');
+  var st = _getAccState();
+  st[id] = isOpen;
+  _saveAccState(st);
+}
+function openAccordion(id){
+  var el = document.getElementById(id);
+  if(!el) return;
+  el.classList.add('open');
+  var st = _getAccState();
+  st[id] = true;
+  _saveAccState(st);
+}
+function initAccordions(){
+  var st = _getAccState();
+  ['acc-modulos','acc-docs','sec-admin'].forEach(function(id){
+    if(Object.prototype.hasOwnProperty.call(st, id)){
+      var el = document.getElementById(id);
+      if(el) el.classList.toggle('open', !!st[id]);
+    }
+  });
 }
 
 function toggleSidebar(){
@@ -1529,6 +1556,7 @@ window.addEventListener('load', function(){
   if(lc) lc.addEventListener('keydown', function(e){ if(e.key === 'Enter') tryLogin(); });
 
   renderSidebarModules();
+  initAccordions();
 
   var ss = document.getElementById('stats-mod-sel');
   if(ss){

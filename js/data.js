@@ -3011,8 +3011,12 @@ window.DB = {
   ]
 };
 
+['oficios','jornadas_especiales','archivos_gestor','config_sistema'].forEach(function(k){
+  if(!DB[k]) DB[k] = [];
+});
+
 window.NEXT_ID = {};
-['sesiones','talleres','consultas','jornadas','visitas','actividades','jornadas_cal','adultos','amor','jornadas_sociales','casacoima','clasificados'].forEach(function(k){
+['sesiones','talleres','consultas','jornadas','visitas','actividades','jornadas_cal','adultos','amor','jornadas_sociales','casacoima','clasificados','oficios','jornadas_especiales','archivos_gestor','config_sistema'].forEach(function(k){
   NEXT_ID[k] = 1;
   (DB[k] || []).forEach(function(r){ if(r.id >= NEXT_ID[k]) NEXT_ID[k] = r.id + 1; });
 });
